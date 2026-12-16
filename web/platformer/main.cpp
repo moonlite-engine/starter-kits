@@ -1,4 +1,4 @@
-// Generic MoonLite Luau web runner for the Action starter-kit "BLADE ECHO".
+// MoonLite Luau web runner for the Platformer starter-kit "LANTERN SKYWAY".
 // Boots the embedded starter-kits scripts/ directory at /web_project and lets the Luau
 // game own every frame. The HTML shell talks to the game through the exported C hooks below.
 
@@ -18,7 +18,7 @@ using namespace moonlite;
 
 #if defined(__EMSCRIPTEN__)
 struct WebApp {
-    platform::WebPlatformHost host{platform::ViewportConfig{1280, 720, 1.0f, "BLADE ECHO"}};
+    platform::WebPlatformHost host{platform::ViewportConfig{1280, 720, 1.0f, "LANTERN SKYWAY"}};
     std::unique_ptr<MoonLiteEngine> engine;
     double last_ms{0.0};
     bool surface_configured{false};
@@ -43,7 +43,7 @@ void web_frame(void* arg) {
     if (!app->ready_notified && app->engine->rhi().has_webgpu_device()) {
         app->ready_notified = true;
         EM_ASM({
-            if (window.__bladeReady) window.__bladeReady();
+            if (window.__skyReady) window.__skyReady();
         });
     }
 }
@@ -53,35 +53,36 @@ void web_frame(void* arg) {
 
 extern "C" {
 
-// Called from index.html once the user clicks ENTER / starts audio.
-EMSCRIPTEN_KEEPALIVE void blade_start() {
+// Called from index.html once the user clicks BEGIN / starts audio.
+EMSCRIPTEN_KEEPALIVE void sky_start() {
 #if defined(__EMSCRIPTEN__)
     if (g_app && g_app->engine) {
-        (void)g_app->engine->luau().call_module_function("kits/action/main", "web_start", 0.0);
+        (void)g_app->engine->luau().call_module_function("kits/platformer/main", "web_start", 0.0);
     }
 #endif
 }
 
-EMSCRIPTEN_KEEPALIVE void blade_restart() {
+// R / shell shortcut: return to the last lit lantern (or restart the run after victory).
+EMSCRIPTEN_KEEPALIVE void sky_restart() {
 #if defined(__EMSCRIPTEN__)
     if (g_app && g_app->engine) {
-        (void)g_app->engine->luau().call_module_function("kits/action/main", "web_restart", 0.0);
+        (void)g_app->engine->luau().call_module_function("kits/platformer/main", "web_restart", 0.0);
     }
 #endif
 }
 
-EMSCRIPTEN_KEEPALIVE void blade_toggle_pause() {
+EMSCRIPTEN_KEEPALIVE void sky_toggle_pause() {
 #if defined(__EMSCRIPTEN__)
     if (g_app && g_app->engine) {
-        (void)g_app->engine->luau().call_module_function("kits/action/main", "web_toggle_pause", 0.0);
+        (void)g_app->engine->luau().call_module_function("kits/platformer/main", "web_toggle_pause", 0.0);
     }
 #endif
 }
 
-EMSCRIPTEN_KEEPALIVE void blade_toggle_mute() {
+EMSCRIPTEN_KEEPALIVE void sky_toggle_mute() {
 #if defined(__EMSCRIPTEN__)
     if (g_app && g_app->engine) {
-        (void)g_app->engine->luau().call_module_function("kits/action/main", "web_toggle_mute", 0.0);
+        (void)g_app->engine->luau().call_module_function("kits/platformer/main", "web_toggle_mute", 0.0);
     }
 #endif
 }
@@ -102,7 +103,7 @@ int main(int argc, char** argv) {
         });
         if (!has_gpu) {
             EM_ASM({
-                if (window.__bladeFatal) window.__bladeFatal('WebGPU is not available in this browser.');
+                if (window.__skyFatal) window.__skyFatal('WebGPU is not available in this browser.');
             });
             return 0;
         }
@@ -114,6 +115,7 @@ int main(int argc, char** argv) {
         cfg.render_to_surface = true;
         cfg.enable_native_audio = false;
         cfg.enable_profiler = false;
+        cfg.script_config.default_cpu_deadline_ms = 12.0; // stage construction builds ~800 cube entities
         const int autoplay = EM_ASM_INT({
             try { return new URLSearchParams(location.search).has('autoplay') ? 1 : 0; } catch (e) { return 0; }
         });
@@ -121,19 +123,19 @@ int main(int argc, char** argv) {
         if (autoplay) cfg.dev_flags.emplace_back("autoplay", "1");
         app->engine = std::make_unique<MoonLiteEngine>(app->host, cfg);
         if (!app->engine->initialize()) {
-            std::fprintf(stderr, "[BladeEcho] Engine initialization failed\n");
+            std::fprintf(stderr, "[LanternSkyway] Engine initialization failed\n");
             EM_ASM({
-                if (window.__bladeFatal) window.__bladeFatal('Engine initialization failed.');
+                if (window.__skyFatal) window.__skyFatal('Engine initialization failed.');
             });
             delete app;
             return 1;
         }
         app->engine->rhi().register_async_init(app->engine->task_graph(), app->host.native_surface());
-        if (auto r = app->engine->boot_project_dir("/web_project", "kits/action/main"); !r) {
-            std::fprintf(stderr, "[BladeEcho] Project boot failed: %.*s\n",
+        if (auto r = app->engine->boot_project_dir("/web_project", "kits/platformer/main"); !r) {
+            std::fprintf(stderr, "[LanternSkyway] Project boot failed: %.*s\n",
                          static_cast<int>(r.error().message.size()), r.error().message.data());
             EM_ASM({
-                if (window.__bladeFatal) window.__bladeFatal('Failed to load the Luau project scripts.');
+                if (window.__skyFatal) window.__skyFatal('Failed to load the Luau project scripts.');
             });
             delete app;
             return 1;
@@ -145,28 +147,29 @@ int main(int argc, char** argv) {
 
     // Node.js headless smoke path: run the Luau autoplay selftest inside the embedded FS.
     platform::HeadlessPlatformHost host(
-        platform::ViewportConfig{1280, 720, 1.0f, "BLADE ECHO Headless"});
+        platform::ViewportConfig{1280, 720, 1.0f, "LANTERN SKYWAY Headless"});
     EngineConfig cfg{};
     cfg.single_threaded = (MOONLITE_SINGLE_THREADED != 0);
     cfg.enable_webgpu = false;
     cfg.render_to_surface = false;
     cfg.enable_native_audio = false;
     cfg.enable_profiler = false;
+    cfg.script_config.default_cpu_deadline_ms = 12.0; // stage construction builds ~800 cube entities
     cfg.dev_flags = {{"autoplay", "1"}};
     MoonLiteEngine engine(host, cfg);
     if (!engine.initialize()) {
-        std::fprintf(stderr, "[BladeEcho] Headless engine init failed\n");
+        std::fprintf(stderr, "[LanternSkyway] Headless engine init failed\n");
         return 1;
     }
-    if (auto r = engine.boot_project_dir("/web_project", "kits/action/main"); !r) {
-        std::fprintf(stderr, "[BladeEcho] Headless boot failed: %.*s\n",
+    if (auto r = engine.boot_project_dir("/web_project", "kits/platformer/main"); !r) {
+        std::fprintf(stderr, "[LanternSkyway] Headless boot failed: %.*s\n",
                      static_cast<int>(r.error().message.size()), r.error().message.data());
         return 1;
     }
     for (int f = 0; f < 3600; ++f) {
         engine.tick(1.0 / 60.0);
     }
-    std::printf("[BladeEcho] WASM headless smoke finished\n");
+    std::printf("[LanternSkyway] WASM headless smoke finished\n");
     return 0;
 #else
     return 0;

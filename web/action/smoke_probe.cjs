@@ -1,8 +1,8 @@
 // BLADE ECHO browser smoke test (headed Chromium + WebGPU via Vulkan).
 //
 // Usage:
-//   (cd web/dist && python3 -m http.server 8792)
-//   PLAYWRIGHT_PATH=/path/to/playwright xvfb-run -a node web/smoke_probe.cjs
+//   (cd web/action/dist && python3 -m http.server 8792)
+//   PLAYWRIGHT_PATH=/path/to/playwright xvfb-run -a node web/action/smoke_probe.cjs
 //
 // Env:
 //   BLADE_URL        page URL (default http://127.0.0.1:8792/index.html)
@@ -118,21 +118,20 @@ const SHOT = (name) => path.join(SHOT_DIR, name);
   await sleep(400);
 
   // Simple rAF frame pacing sample on the interactive page while still running.
-  await page.evaluate(() => {
-    window.__fpsFrames = 0;
+  const fpsInfo = await page.evaluate(() => new Promise((resolve) => {
+    let frames = 0;
     const start = performance.now();
-    window.__fpsStart = start;
     function tick(now) {
-      window.__fpsFrames++;
-      if (now - start < 1500) requestAnimationFrame(tick);
+      frames++;
+      if (now - start < 1500) {
+        requestAnimationFrame(tick);
+      } else {
+        const elapsed = (now - start) / 1000;
+        resolve({ frames: frames, fps: Math.round(frames / Math.max(0.001, elapsed)) });
+      }
     }
     requestAnimationFrame(tick);
-  });
-  await sleep(1900);
-  const fpsInfo = await page.evaluate(() => {
-    const elapsed = (performance.now() - window.__fpsStart) / 1000;
-    return { frames: window.__fpsFrames, fps: Math.round(window.__fpsFrames / Math.max(0.001, elapsed)) };
-  });
+  }));
 
   const report = { titleState, audio, paused, muted, autoPass, fps: fpsInfo, errors, autoErrors };
   console.log(JSON.stringify(report, null, 2));

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Builds the BLADE ECHO Action starter-kit into a browser-playable WebGPU WASM bundle:
-#   web/dist/index.html, blade_audio.js, moonlite_blade_echo.js, moonlite_blade_echo.wasm
+#   web/action/dist/index.html, blade_audio.js, moonlite_blade_echo.js, moonlite_blade_echo.wasm
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
-ENGINE_DIR="${MOONLITE_ENGINE_DIR:-$ROOT/../../moonlite-engine}"
+ENGINE_DIR="${MOONLITE_ENGINE_DIR:-$ROOT/../../../moonlite-engine}"
 if [ ! -f "$ENGINE_DIR/CMakeLists.txt" ]; then
   echo "MoonLite engine not found at $ENGINE_DIR (set MOONLITE_ENGINE_DIR)" >&2
   exit 1
@@ -29,6 +29,11 @@ if [ -d "$DEPS" ]; then
 fi
 
 BUILD_DIR="${MOONLITE_BLADE_BUILD_DIR:-$ROOT/build-wasm}"
+if [ -f "$BUILD_DIR/CMakeCache.txt" ] && ! grep -Fq "CMAKE_HOME_DIRECTORY:INTERNAL=$ROOT" "$BUILD_DIR/CMakeCache.txt"; then
+  echo "Stale build cache at $BUILD_DIR; reconfiguring from scratch..."
+  rm -rf "$BUILD_DIR"
+fi
+
 emcmake cmake -S "$ROOT" -B "$BUILD_DIR" -G Ninja \
   -DCMAKE_BUILD_TYPE=Release \
   -DMOONLITE_ENGINE_DIR="$ENGINE_DIR" \

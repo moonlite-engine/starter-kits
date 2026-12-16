@@ -1,11 +1,6 @@
 # MoonLite Engine Starter Kits
 
-[English](README.md) | 简体中文
-
-按照 [`design/game-types.md`](../design/game-types.md) 中的游戏类型表，为 MoonLite Engine 制作的 **19 个纯 Luau gameplay starter-kit**。
-每个 kit 都是一个可直接运行、可读、可改的迷你游戏：玩法逻辑全部在 `scripts/kits/<kit>/main.luau` 中，不包含任何游戏侧 C/C++ 代码；3D 画面全部由引擎的通用 `moonlite.*` 绑定程序化生成（单位立方体 + PBR 材质 + UI + 粒子/灯光/程序化音效），不依赖外部美术或音频资产。
-
-所有 kit 都提供：
+[English](README.md) | 简体中文按照 [`design/game-types.md`](../design/game-types.md) 中的游戏类型表，为 MoonLite Engine 制作的 **19 个纯 Luau gameplay starter-kit**。每个 kit 都是一个可直接运行、可读、可改的迷你游戏：玩法逻辑全部由 `scripts/kits/<kit>/` 下的纯 Luau 实现（入口 `main.luau`，可按需加同目录辅助模块如 `fx.luau` / `levels.luau`），不含任何玩法 C/C++ 代码；3D 画面全部由引擎的通用 `moonlite.*` 绑定程序化生成（单位立方体 + PBR 材质 + UI + 粒子/灯光/程序化音效），不依赖外部美术或音频资产。`web/<kit>/` 下的浏览器精修版只额外添加轻量 WASM 运行器与 HTML/WebAudio 外壳。所有 kit 都提供：
 - 清晰的核心玩法循环（Core Loop）与可交互操作；
 - `--dev-flag autoplay=1` 无头自动通关（用于回归测试，输出 `[selftest] PASS <kit> ...`）；
 - 3D 场景、HUD、受击/拾取反馈与程序化音效；
@@ -13,13 +8,26 @@
 
 ---
 
-## 精修展示：BLADE ECHO · 刃影回响（Action starter-kit · WebGPU / WASM）
+## 精修展示 · WebGPU / WASM
 
-`action` kit 已精修为 **BLADE ECHO**：霓虹刃之神社动作场 —— 三段居合连斩、旋风重击、带无敌帧的闪避与「完美闪避」慢镜、回响槽满释放「回响风暴」、5 种敌人与双阶段 Boss「蚀月将军」；搭配 60 FPS 跟随镜头、冻帧/色散/冲击波后处理、程序化 WebAudio 配乐与音效，以及精致的 HTML 标题页/HUD 外框。成品 WASM 包已输出至 [`web/dist/`](web/dist/)，可用 `bash web/build_wasm.sh` 重新构建；操作、构建与 Playwright 冒烟细节见 [`web/README.zh-CN.md`](web/README.zh-CN.md)。
+已有两个 starter-kit 精修为完整浏览器展示版，各自收入 [`web/`](web/README.zh-CN.md) 下独立目录（含轻量运行器、HTML/WebAudio 外壳、WASM 构建脚本、已提交的 `dist/` 包、Playwright 冒烟与截图）；总览见 [Web 展示索引](web/README.zh-CN.md)（[English](web/README.md)）。
+
+### BLADE ECHO · 刃影回响（Action starter-kit）
+
+霓虹刃之神社动作场 —— 三段居合连斩、旋风重击、带无敌帧的闪避与「完美闪避」慢镜、回响槽满释放「回响风暴」、5 种敌人与双阶段 Boss「蚀月将军」；搭配 60 FPS 跟随镜头、冻帧/色散/冲击波后处理、程序化 WebAudio 配乐与音效，以及精致的 HTML 标题页/HUD 外框。成品 WASM 包：[`web/action/dist/`](web/action/dist/)；重建：`bash web/action/build_wasm.sh`；细节见 [`web/action/README.zh-CN.md`](web/action/README.zh-CN.md)（[English](web/action/README.md)）。
 
 ```bash
-python3 -m http.server 8792 --directory web/dist
+python3 -m http.server 8792 --directory web/action/dist
 # 用支持 WebGPU 的浏览器打开 http://127.0.0.1:8792/index.html
+```
+
+### LANTERN SKYWAY · 灯月天阶（Platformer starter-kit）
+
+暮色精准平台跳跃 —— 提灯狐影 Lumi 穿越三重手作浮空天阶：土狼时间、跳跃缓冲、二段跳、纸鸢滑翔、空中冲刺与**净化幽影**、花瓣弹台、移动渡台/升降台、灯笼存档点、24 枚星辉碎片、`S/A/B/C` 评级与月门终章；配 44 段插值渐变天空、弯月星环、按主题变化的塔影/灯树/水晶尖塔、60 FPS 镜头、Bloom/色散反馈与五声音阶生成式 WebAudio 配乐。成品 WASM 包：[`web/platformer/dist/`](web/platformer/dist/)；重建：`bash web/platformer/build_wasm.sh`；细节见 [`web/platformer/README.zh-CN.md`](web/platformer/README.zh-CN.md)（[English](web/platformer/README.md)）。
+
+```bash
+python3 -m http.server 8793 --directory web/platformer/dist
+# 用支持 WebGPU 的浏览器打开 http://127.0.0.1:8793/index.html
 ```
 
 ## 1. 目录结构
@@ -28,7 +36,10 @@ python3 -m http.server 8792 --directory web/dist
 starter-kits/
 ├── README.md                     # 英文说明（默认）
 ├── README.zh-CN.md               # 中文说明（本文件）
-├── web/                          # BLADE ECHO WASM 展示版（运行器、外壳、音频、dist、截图）
+├── web/                          # 浏览器展示版：每个精修 kit 一个独立目录
+│   ├── README.md / README.zh-CN.md   # Web 展示索引
+│   ├── action/                   # BLADE ECHO（ACT）：运行器、外壳、音频、dist、截图、README
+│   └── platformer/               # LANTERN SKYWAY（Platformer）：运行器、外壳、音频、dist、截图、README
 ├── scripts/
 │   ├── main.luau                 # 调度入口：--dev-flag kit=<name>
 │   ├── common/                   # 19 个 kit 共用的迷你框架
@@ -38,25 +49,9 @@ starter-kits/
 │   │   ├── ui.luau               # 即时模式 UI：面板/文字居中/进度条/按钮/自动换行/历史面板
 │   │   └── test.luau             # 无头自测日志与 watchdog
 │   └── kits/
-│       ├── action/main.luau          # ACT
-│       ├── platformer/main.luau      # Platformer
-│       ├── fps/main.luau             # FPS
-│       ├── tps/main.luau             # TPS
-│       ├── fighting/main.luau        # FTG
-│       ├── rpg/main.luau             # RPG
-│       ├── arpg/main.luau            # ARPG
-│       ├── puzzle/main.luau          # AVG / Puzzle
-│       ├── visual_novel/main.luau    # VN
-│       ├── rts/main.luau             # RTS
-│       ├── tbs/main.luau             # TBS / 4X
-│       ├── moba/main.luau            # MOBA
-│       ├── sim/main.luau             # SIM
-│       ├── ccg/main.luau             # CCG / DBG
-│       ├── metroidvania/main.luau    # Metroidvania
-│       ├── roguelike/main.luau       # Roguelike / Roguelite
-│       ├── soulslike/main.luau       # Soulslike
-│       ├── sandbox/main.luau         # Sandbox / Survival
-│       └── battle_royale/main.luau   # Battle Royale
+│       ├── action/                   # ACT — BLADE ECHO（main.luau + fx.luau）
+│       ├── platformer/               # Platformer — LANTERN SKYWAY（main.luau + fx.luau + levels.luau）
+│       └── <其余 17 个单文件 kit>/   # fps tps fighting rpg arpg puzzle visual_novel rts tbs moba sim ccg metroidvania roguelike soulslike sandbox battle_royale
 └── tools/
     ├── run_kit.sh                # 通过 moonlite_app_runner 启动单个 kit
     └── test_all.sh               # 无头自动跑完 19 个 kit 并校验 PASS
@@ -116,11 +111,11 @@ moonlite_app_runner starter-kits --entry kits/puzzle/main --dev-flag autoplay=1 
 该脚本对 19 个 kit 依次执行 `moonlite_app_runner starter-kits --dev-flag kit=<kit> --dev-flag autoplay=1 --frames 3600`，检查每个 kit 的 `[selftest] PASS <kit>` 标记。当前结果：
 
 ```
-  PASS  action         [selftest] PASS action waves=3 kills=15 score=2550 hp=112 time=12.3s
-  PASS  platformer     [selftest] PASS platformer time=9.18s coins=7/8 deaths=0
+  PASS  action         [selftest] PASS action rank=S score=9343 kills=19 max_combo=26 hp=111 time=34.8s
+  PASS  platformer     [selftest] PASS platformer rank=A score=4200 shards=19/24 time=30.5s deaths=0
   PASS  fps            [selftest] PASS fps waves=3 kills=15 shots=47 acc=100% time=10.1s
   PASS  tps            [selftest] PASS tps waves=2 kills=9 hp=96 deaths=0 time=6.3s
-  PASS  fighting       [selftest] PASS fighting rounds=2-0 time=19.7s
+  PASS  fighting       [selftest] PASS fighting rounds=2-0 time=26.9s
   PASS  rpg            [selftest] PASS rpg battles=2 potions=2 aria_lv=2 lyra_lv=2
   PASS  arpg           [selftest] PASS arpg level=3 kills=5 loot=5 atk=23 hp=96 time=4.7s
   PASS  puzzle         [selftest] PASS puzzle rooms=3 moves=6 time=5.0s
@@ -129,13 +124,12 @@ moonlite_app_runner starter-kits --entry kits/puzzle/main --dev-flag autoplay=1 
   PASS  tbs            [selftest] PASS tbs rounds=4 survivors=3 time=3.4s
   PASS  moba           [selftest] PASS moba time=8.9s level=1 crystals=18 blue_core=240
   PASS  sim            [selftest] PASS sim credits=64 buildings=7 time=12.0s
-  PASS  ccg            [selftest] PASS ccg deck=10 hp=30 turns=8 time=4.8s
+  PASS  ccg            [selftest] PASS ccg deck=10 hp=3 turns=10 time=4.7s
   PASS  metroidvania   [selftest] PASS metroidvania rooms=4 dash=true deaths=0 time=11.0s
   PASS  roguelike      [selftest] PASS roguelike floor=3 turns=54 hp=18 atk=14 seed=1337 time=5.0s
-  PASS  soulslike      [selftest] PASS soulslike deaths=0 flasks=3 souls=234 time=19.1s
+  PASS  soulslike      [selftest] PASS soulslike deaths=0 flasks=3 souls=231 time=14.4s
   PASS  sandbox        [selftest] PASS sandbox time=30.0s harvested=36 wood=2 stone=5 food=7 deaths=0
   PASS  battle_royale  [selftest] PASS battle_royale kills=7 hp=185 time=4.8s
---------------------------------------------
 starter-kits: 19 passed, 0 failed
 ```
 
@@ -155,7 +149,7 @@ Web 与 SDL3 宿主都把同一套按键映射到 `moonlite.input()`，所有 st
 | 左键 / Fire | `buttons/pressed` bit 0 | `input.PRIMARY` | 攻击、确认、点击、采集 |
 | 右键 / Shockwave | bit 1 | `input.SECONDARY` | 重击、格挡、取消、攻击移动 |
 | 空格 / Dash | bit 2 | `input.JUMP` | 跳跃、闪避、冲刺、结束回合 |
-| F / Q / Flare | bit 3 | `input.ABILITY` | 技能、重击、空中冲刺 |
+| F / Q / Shift / Flare | bit 3 | `input.ABILITY` | 技能、重击、空中冲刺 |
 | E / SwitchWeapon | bit 4 | `input.INTERACT` | 交互、喝药、自动模式、进食 |
 | Tab / F1 | bit 5 | `input.UI` | 打开 backlog / 重置 / 开关鼠标捕获 |
 | B / Berserk | bit 6 | `input.ULT` | 终极技能（满能量/大招） |
@@ -170,7 +164,7 @@ Web 与 SDL3 宿主都把同一套按键映射到 `moonlite.input()`，所有 st
 | game-types.md 类别 | Starter-kit | 目录 | 核心玩法循环 | 交互方式 |
 | --- | --- | --- | --- | --- |
 | 动作 ACT | **Blade Echo** | `action` | 读敌人前摇 → 3 段轻击连招/重击旋风/带无敌帧的闪避 → 清 3 波敌人，连击与风格分 | WASD 移动、鼠标朝向、LMB 轻击、RMB 重击、SPACE 闪避 |
-| 平台跳跃 Platformer | **Lumen Leap** | `platformer` | 跑跳 + 土狼时间 + 跳跃缓冲 + 长按跳更高；吃光片、踩移动平台、避开尖刺/深坑，到达信标 | A/D、SPACE（可点击终点面板重玩） |
+| 平台跳跃 Platformer | **Lantern Skyway** | `platformer` | 三重暮色天阶：奔跑、二段跳、纸鸢滑翔、空中冲刺净化幽影、花瓣弹台、渡台/升降台、灯笼存档点、24 枚碎片、月门终章与 S/A/B/C 评级 | A/D，SPACE/W 二段跳（按住滑翔），SHIFT/F 冲刺，R 回灯 |
 | 第一人称射击 FPS | **Range Protocol** | `fps` | 第一人称鼠标视角 + WASD 平移、射线命中、弹匣/换弹、3 波移动无人机 | WASD、鼠标、LMB 射击、E 换弹、TAB 开关鼠标捕获 |
 | 第三人称射击 TPS | **Cover Shift** | `tps` | 越肩镜头、掩体减伤（E 进/出掩体）、探头点射、翻滚无敌帧、2 波炮塔无人机 | WASD、鼠标、LMB 射击、E 掩体、SPACE 翻滚、TAB 释放鼠标 |
 | 格斗 FTG | **Rift Duel** | `fighting` | 帧数据（startup/active/recovery）、命中/被格挡/硬直/击退、超必杀槽、三局两胜对战 AI | A/D 移动、LMB 轻击、F 重击、按住 RMB 格挡、SPACE 冲刺、B 超杀 |
@@ -216,9 +210,7 @@ Web 与 SDL3 宿主都把同一套按键映射到 `moonlite.input()`，所有 st
 
 ---
 
-## 6. 引擎侧配套增强与修复
-
-在制作 starter-kit 过程中，针对实际玩法缺口对 `moonlite-engine` 做了以下增强（确保 FPS/TPS 等类型可以实现）：
+## 6. 引擎侧配套增强与修复在制作 starter-kit 过程中，针对实际玩法缺口对 `moonlite-engine` 做了以下增强（确保 FPS/TPS 等类型可以实现）：
 
 1. **相对鼠标视角（鼠标捕获）**
    - 新增 `PlatformHost::set_mouse_capture(bool)` 虚接口；`HeadlessPlatformHost` 无操作。

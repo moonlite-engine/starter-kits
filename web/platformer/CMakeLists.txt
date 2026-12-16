@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.25)
 
-project(MoonLiteBladeEchoWeb
+project(MoonLiteLanternSkywayWeb
     VERSION 0.1.0
-    DESCRIPTION "BLADE ECHO - MoonLite Action starter-kit WebGPU/WASM build"
+    DESCRIPTION "LANTERN SKYWAY - MoonLite Platformer starter-kit WebGPU/WASM build"
     LANGUAGES C CXX
 )
 
@@ -19,8 +19,8 @@ if(NOT MOONLITE_ENGINE_DIR AND DEFINED ENV{MOONLITE_ENGINE_DIR}
         "Path to the moonlite-engine source tree" FORCE)
 endif()
 if(NOT MOONLITE_ENGINE_DIR
-   AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../../moonlite-engine/CMakeLists.txt")
-    set(MOONLITE_ENGINE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../moonlite-engine" CACHE PATH
+   AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../../../moonlite-engine/CMakeLists.txt")
+    set(MOONLITE_ENGINE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../moonlite-engine" CACHE PATH
         "Path to the moonlite-engine source tree" FORCE)
 endif()
 if(NOT MOONLITE_ENGINE_DIR)
@@ -40,57 +40,57 @@ set(MOONLITE_ENABLE_LUAU_COMPILER ON CACHE BOOL "Luau source compiler is require
 
 add_subdirectory("${MOONLITE_ENGINE_DIR}" "${CMAKE_BINARY_DIR}/moonlite-engine" EXCLUDE_FROM_ALL)
 
-add_executable(moonlite_blade_echo
+add_executable(moonlite_lantern_skyway
     main.cpp
 )
 
-target_link_libraries(moonlite_blade_echo PRIVATE
+target_link_libraries(moonlite_lantern_skyway PRIVATE
     moonlite_runtime
 )
 
-moonlite_configure_target(moonlite_blade_echo)
+moonlite_configure_target(moonlite_lantern_skyway)
 
-# Stage only the shared Luau runtime and the Action kit inside the embed directory.
+# Stage only the shared Luau runtime and the Platformer kit inside the embed directory.
 # A stamp file tracked through LINK_DEPENDS makes any Luau edit re-stage & re-link the bundle.
 set(WEB_PROJECT_DIR "${CMAKE_BINARY_DIR}/web_project")
-set(WEB_SCRIPT_STAMP "${CMAKE_BINARY_DIR}/blade_scripts.stamp")
+set(WEB_SCRIPT_STAMP "${CMAKE_BINARY_DIR}/sky_scripts.stamp")
 file(GLOB_RECURSE WEB_SCRIPT_FILES CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/common/*.luau"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/kits/action/*.luau"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../scripts/common/*.luau"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../scripts/kits/platformer/*.luau"
 )
 add_custom_command(
     OUTPUT "${WEB_SCRIPT_STAMP}"
     COMMAND ${CMAKE_COMMAND} -E rm -rf "${WEB_PROJECT_DIR}/scripts"
     COMMAND ${CMAKE_COMMAND} -E make_directory "${WEB_PROJECT_DIR}/scripts/kits"
     COMMAND ${CMAKE_COMMAND} -E copy_directory
-        "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/common"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../scripts/common"
         "${WEB_PROJECT_DIR}/scripts/common"
     COMMAND ${CMAKE_COMMAND} -E copy_directory
-        "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/kits/action"
-        "${WEB_PROJECT_DIR}/scripts/kits/action"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../scripts/kits/platformer"
+        "${WEB_PROJECT_DIR}/scripts/kits/platformer"
     COMMAND ${CMAKE_COMMAND} -E touch "${WEB_SCRIPT_STAMP}"
     DEPENDS ${WEB_SCRIPT_FILES}
-    COMMENT "Staging BLADE ECHO Luau scripts for embedding"
+    COMMENT "Staging LANTERN SKYWAY Luau scripts for embedding"
 )
-add_custom_target(blade_stage_scripts DEPENDS "${WEB_SCRIPT_STAMP}")
-add_dependencies(moonlite_blade_echo blade_stage_scripts)
-set_property(TARGET moonlite_blade_echo PROPERTY LINK_DEPENDS "${WEB_SCRIPT_STAMP}")
+add_custom_target(sky_stage_scripts DEPENDS "${WEB_SCRIPT_STAMP}")
+add_dependencies(moonlite_lantern_skyway sky_stage_scripts)
+set_property(TARGET moonlite_lantern_skyway PROPERTY LINK_DEPENDS "${WEB_SCRIPT_STAMP}")
 
 if(EMSCRIPTEN)
-    target_link_options(moonlite_blade_echo PRIVATE
+    target_link_options(moonlite_lantern_skyway PRIVATE
         -fwasm-exceptions
         "SHELL:--embed-file ${WEB_PROJECT_DIR}/scripts@/web_project/scripts"
-        "SHELL:-sEXPORTED_FUNCTIONS=_main,_blade_start,_blade_restart,_blade_toggle_pause,_blade_toggle_mute"
+        "SHELL:-sEXPORTED_FUNCTIONS=_main,_sky_start,_sky_restart,_sky_toggle_pause,_sky_toggle_mute"
         "SHELL:-sEXPORTED_RUNTIME_METHODS=ccall"
     )
-    add_custom_command(TARGET moonlite_blade_echo POST_BUILD
+    add_custom_command(TARGET moonlite_lantern_skyway POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
             "${CMAKE_CURRENT_SOURCE_DIR}/index.html"
-            "$<TARGET_FILE_DIR:moonlite_blade_echo>/index.html"
+            "$<TARGET_FILE_DIR:moonlite_lantern_skyway>/index.html"
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            "${CMAKE_CURRENT_SOURCE_DIR}/blade_audio.js"
-            "$<TARGET_FILE_DIR:moonlite_blade_echo>/blade_audio.js"
-        COMMENT "Staging BLADE ECHO web shell"
+            "${CMAKE_CURRENT_SOURCE_DIR}/sky_audio.js"
+            "$<TARGET_FILE_DIR:moonlite_lantern_skyway>/sky_audio.js"
+        COMMENT "Staging LANTERN SKYWAY web shell"
     )
-    moonlite_optimize_wasm(moonlite_blade_echo)
+    moonlite_optimize_wasm(moonlite_lantern_skyway)
 endif()

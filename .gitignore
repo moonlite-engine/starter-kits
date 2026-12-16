@@ -1,5 +1,5 @@
-# Generated WASM build tree (web/dist is the committed playable bundle)
-web/build-wasm/
+# Generated WASM build trees (web/<kit>/dist is the committed playable bundle)
+web/*/build-wasm/
 
 # Logs / tooling caches
 *.log

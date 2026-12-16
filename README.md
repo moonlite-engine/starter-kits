@@ -3,7 +3,7 @@
 English | [简体中文](README.zh-CN.md)
 
 **19 pure-Luau gameplay starter kits** built for MoonLite Engine, following the game-type table in [`design/game-types.md`](../design/game-types.md).
-Each kit is a runnable, readable, hackable mini-game: all gameplay logic lives in `scripts/kits/<kit>/main.luau`, with zero game-side C/C++ code; all 3D visuals are procedurally generated through the engine's generic `moonlite.*` bindings (unit cubes + PBR materials + UI + particles/lights/procedural SFX), with no external art or audio assets.
+Each kit is a runnable, readable, hackable mini-game: all gameplay logic lives in pure Luau under `scripts/kits/<kit>/` (entry `main.luau`, plus optional helper modules such as `fx.luau` / `levels.luau`), with zero gameplay C/C++ code; all 3D visuals are procedurally generated through the engine's generic `moonlite.*` bindings (unit cubes + PBR materials + UI + particles/lights/procedural SFX), with no external art or audio assets. The polished browser builds in `web/<kit>/` only add a thin WASM runner and HTML/WebAudio shell.
 
 Every kit provides:
 - A clear core gameplay loop with interactive controls;
@@ -13,13 +13,26 @@ Every kit provides:
 
 ---
 
-## Showcase: BLADE ECHO (Action starter-kit · WebGPU / WASM)
+## Showcases · WebGPU / WASM
 
-The `action` kit has been upgraded into **BLADE ECHO** — a neon-shrine arena brawler with a 3-hit iai chain, cyclone heavy attack, dash i-frames + **Perfect Dodge** slow-motion, an **Echo Storm** ultimate gauge, 5 enemy types and a two-phase **Eclipse Shogun** boss, 60 FPS camera/post-FX juice, procedural WebAudio soundtrack and a polished HTML title/HUD shell. It ships as a ready-to-serve WASM bundle in [`web/dist/`](web/dist/) and can be rebuilt with `bash web/build_wasm.sh`. See [`web/README.md`](web/README.md) for controls, build and Playwright smoke-test details (also available in [简体中文](web/README.zh-CN.md)).
+Two starter-kits have been polished into full browser-playable showcases. Each lives in its own folder under [`web/`](web/README.md) (with a thin runner, HTML/WebAudio shell, WASM build script, committed `dist/` bundle, Playwright smoke test and screenshots); see the [web showcase index](web/README.md) ([简体中文](web/README.zh-CN.md)).
+
+### BLADE ECHO · Action starter-kit
+
+A neon-shrine arena brawler with a 3-hit iai chain, cyclone heavy attack, dash i-frames + **Perfect Dodge** slow-motion, an **Echo Storm** ultimate gauge, 5 enemy types and a two-phase **Eclipse Shogun** boss, 60 FPS camera/post-FX juice, procedural WebAudio soundtrack and a polished HTML title/HUD shell. Ready-to-serve bundle: [`web/action/dist/`](web/action/dist/); rebuild with `bash web/action/build_wasm.sh`; details in [`web/action/README.md`](web/action/README.md) ([简体中文](web/action/README.zh-CN.md)).
 
 ```bash
-python3 -m http.server 8792 --directory web/dist
+python3 -m http.server 8792 --directory web/action/dist
 # open http://127.0.0.1:8792/index.html in a WebGPU browser
+```
+
+### LANTERN SKYWAY · Platformer starter-kit
+
+A twilight precision platformer: guide Lumi the lantern fox across three handcrafted floating skyways with coyote time, jump buffering, double jump, paper-kite glide, air dash + **wisp banishing**, bounce petals, moving ferries and lifts, lantern checkpoints, 24 starlight shards, `S/A/B/C` ranks and a moon-gate finale — with a 44-band gradient sky, crescent moon, themed pagodas / lantern trees / crystal spires, 60 FPS camera, bloom/chromatic feedback and a generative pentatonic WebAudio score. Ready-to-serve bundle: [`web/platformer/dist/`](web/platformer/dist/); rebuild with `bash web/platformer/build_wasm.sh`; details in [`web/platformer/README.md`](web/platformer/README.md) ([简体中文](web/platformer/README.zh-CN.md)).
+
+```bash
+python3 -m http.server 8793 --directory web/platformer/dist
+# open http://127.0.0.1:8793/index.html in a WebGPU browser
 ```
 
 ## 1. Directory Structure
@@ -28,7 +41,10 @@ python3 -m http.server 8792 --directory web/dist
 starter-kits/
 ├── README.md                     # English README (default)
 ├── README.zh-CN.md               # Chinese README
-├── web/                          # BLADE ECHO WASM showcase (runner, shell, audio, dist, screenshots)
+├── web/                          # Browser showcases, one self-contained folder per polished kit
+│   ├── README.md / README.zh-CN.md   # Web showcase index
+│   ├── action/                   # BLADE ECHO (ACT): runner, shell, audio, dist, screenshots, README
+│   └── platformer/               # LANTERN SKYWAY (Platformer): runner, shell, audio, dist, screenshots, README
 ├── scripts/
 │   ├── main.luau                 # Dispatch entry: --dev-flag kit=<name>
 │   ├── common/                   # Tiny shared framework for all 19 kits
@@ -38,25 +54,9 @@ starter-kits/
 │   │   ├── ui.luau               # Immediate-mode UI: panels/centered text/progress bars/buttons/word wrap/history panel
 │   │   └── test.luau             # Headless selftest logging and watchdog
 │   └── kits/
-│       ├── action/main.luau          # ACT
-│       ├── platformer/main.luau      # Platformer
-│       ├── fps/main.luau             # FPS
-│       ├── tps/main.luau             # TPS
-│       ├── fighting/main.luau        # FTG
-│       ├── rpg/main.luau             # RPG
-│       ├── arpg/main.luau            # ARPG
-│       ├── puzzle/main.luau          # AVG / Puzzle
-│       ├── visual_novel/main.luau    # VN
-│       ├── rts/main.luau             # RTS
-│       ├── tbs/main.luau             # TBS / 4X
-│       ├── moba/main.luau            # MOBA
-│       ├── sim/main.luau             # SIM
-│       ├── ccg/main.luau             # CCG / DBG
-│       ├── metroidvania/main.luau    # Metroidvania
-│       ├── roguelike/main.luau       # Roguelike / Roguelite
-│       ├── soulslike/main.luau       # Soulslike
-│       ├── sandbox/main.luau         # Sandbox / Survival
-│       └── battle_royale/main.luau   # Battle Royale
+│       ├── action/                   # ACT — BLADE ECHO (main.luau + fx.luau)
+│       ├── platformer/               # Platformer — LANTERN SKYWAY (main.luau + fx.luau + levels.luau)
+│       └── <17 single-file kits>/    # fps tps fighting rpg arpg puzzle visual_novel rts tbs moba sim ccg metroidvania roguelike soulslike sandbox battle_royale
 └── tools/
     ├── run_kit.sh                # Launch a single kit through moonlite_app_runner
     └── test_all.sh               # Headlessly run all 19 kits and verify PASS
@@ -116,11 +116,11 @@ The `MOONLITE_APP_RUNNER` environment variable overrides the default runner path
 The script runs `moonlite_app_runner starter-kits --dev-flag kit=<kit> --dev-flag autoplay=1 --frames 3600` for each of the 19 kits and checks for the `[selftest] PASS <kit>` marker. Current result:
 
 ```
-  PASS  action         [selftest] PASS action waves=3 kills=15 score=2550 hp=112 time=12.3s
-  PASS  platformer     [selftest] PASS platformer time=9.18s coins=7/8 deaths=0
+  PASS  action         [selftest] PASS action rank=S score=9343 kills=19 max_combo=26 hp=111 time=34.8s
+  PASS  platformer     [selftest] PASS platformer rank=A score=4200 shards=19/24 time=30.5s deaths=0
   PASS  fps            [selftest] PASS fps waves=3 kills=15 shots=47 acc=100% time=10.1s
   PASS  tps            [selftest] PASS tps waves=2 kills=9 hp=96 deaths=0 time=6.3s
-  PASS  fighting       [selftest] PASS fighting rounds=2-0 time=19.7s
+  PASS  fighting       [selftest] PASS fighting rounds=2-0 time=26.9s
   PASS  rpg            [selftest] PASS rpg battles=2 potions=2 aria_lv=2 lyra_lv=2
   PASS  arpg           [selftest] PASS arpg level=3 kills=5 loot=5 atk=23 hp=96 time=4.7s
   PASS  puzzle         [selftest] PASS puzzle rooms=3 moves=6 time=5.0s
@@ -129,13 +129,12 @@ The script runs `moonlite_app_runner starter-kits --dev-flag kit=<kit> --dev-fla
   PASS  tbs            [selftest] PASS tbs rounds=4 survivors=3 time=3.4s
   PASS  moba           [selftest] PASS moba time=8.9s level=1 crystals=18 blue_core=240
   PASS  sim            [selftest] PASS sim credits=64 buildings=7 time=12.0s
-  PASS  ccg            [selftest] PASS ccg deck=10 hp=30 turns=8 time=4.8s
+  PASS  ccg            [selftest] PASS ccg deck=10 hp=3 turns=10 time=4.7s
   PASS  metroidvania   [selftest] PASS metroidvania rooms=4 dash=true deaths=0 time=11.0s
   PASS  roguelike      [selftest] PASS roguelike floor=3 turns=54 hp=18 atk=14 seed=1337 time=5.0s
-  PASS  soulslike      [selftest] PASS soulslike deaths=0 flasks=3 souls=234 time=19.1s
+  PASS  soulslike      [selftest] PASS soulslike deaths=0 flasks=3 souls=231 time=14.4s
   PASS  sandbox        [selftest] PASS sandbox time=30.0s harvested=36 wood=2 stone=5 food=7 deaths=0
   PASS  battle_royale  [selftest] PASS battle_royale kills=7 hp=185 time=4.8s
---------------------------------------------
 starter-kits: 19 passed, 0 failed
 ```
 
@@ -155,7 +154,7 @@ Both the Web and SDL3 hosts map the same key set to `moonlite.input()`, and all 
 | Left button / Fire | `buttons/pressed` bit 0 | `input.PRIMARY` | Attack, confirm, click, harvest |
 | Right button / Shockwave | bit 1 | `input.SECONDARY` | Heavy attack, block, cancel, attack-move |
 | Space / Dash | bit 2 | `input.JUMP` | Jump, dodge, dash, end turn |
-| F / Q / Flare | bit 3 | `input.ABILITY` | Skills, heavy attack, air dash |
+| F / Q / Shift / Flare | bit 3 | `input.ABILITY` | Skills, heavy attack, air dash |
 | E / SwitchWeapon | bit 4 | `input.INTERACT` | Interact, drink potion, auto mode, eat |
 | Tab / F1 | bit 5 | `input.UI` | Open backlog, reset, toggle mouse capture |
 | B / Berserk | bit 6 | `input.ULT` | Ultimate skill (full meter / super) |
@@ -170,7 +169,7 @@ Both the Web and SDL3 hosts map the same key set to `moonlite.input()`, and all 
 | game-types.md category | Starter-kit | Directory | Core gameplay loop | Controls |
 | --- | --- | --- | --- | --- |
 | Action ACT | **Blade Echo** | `action` | Read enemy wind-ups → 3-hit light combo / heavy spin / dodge with i-frames → clear 3 enemy waves, combo & style score | WASD move, mouse aim, LMB light, RMB heavy, SPACE dodge |
-| Platformer | **Lumen Leap** | `platformer` | Run & jump + coyote time + jump buffer + hold to jump higher; collect shards, ride moving platforms, avoid spikes/pits, reach the beacon | A/D, SPACE (can click the end panel to replay) |
+| Platformer | **Lantern Skyway** | `platformer` | 3 twilight stages: run, double jump, paper-kite glide, air dash + wisp banishing, bounce petals, ferries/lifts, lantern checkpoints, 24 shards, moon gate, S/A/B/C rank | A/D, SPACE/W jump x2 (hold glide), SHIFT/F dash, R lantern |
 | First-Person Shooter FPS | **Range Protocol** | `fps` | First-person mouse look + WASD strafe, raycast hits, magazine/reload, 3 waves of moving drones | WASD, mouse, LMB fire, E reload, TAB toggle mouse capture |
 | Third-Person Shooter TPS | **Cover Shift** | `tps` | Over-the-shoulder camera, cover damage reduction (E enter/exit cover), peek & burst fire, roll i-frames, 2 waves of turret drones | WASD, mouse, LMB fire, E cover, SPACE roll, TAB release mouse |
 | Fighting FTG | **Rift Duel** | `fighting` | Frame data (startup/active/recovery), hit/block/hitstun/knockback, super meter, best-of-three vs AI | A/D move, LMB light, F heavy, hold RMB block, SPACE dash, B super |
