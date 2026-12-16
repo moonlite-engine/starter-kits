@@ -35,12 +35,12 @@ void web_frame(void* arg) {
     app->last_ms = now_ms;
     if (dt > 0.05f) dt = 0.05f;
     app->host.poll_events();
-    if (!app->surface_configured && app->engine->rhi().has_webgpu_device()) {
+    if (!app->surface_configured && app->engine->rhi().has_graphics_device()) {
         (void)app->engine->rhi().configure_surface(1280, 720);
         app->surface_configured = true;
     }
     app->engine->tick(dt);
-    if (!app->ready_notified && app->engine->rhi().has_webgpu_device()) {
+    if (!app->ready_notified && app->engine->rhi().has_graphics_device()) {
         app->ready_notified = true;
         EM_ASM({
             if (window.__bladeReady) window.__bladeReady();
@@ -109,11 +109,16 @@ int main(int argc, char** argv) {
     });
     if (in_browser) {
         const int has_gpu = EM_ASM_INT({
-            return (typeof navigator !== 'undefined' && !!navigator.gpu) ? 1 : 0;
+            if (typeof navigator !== 'undefined' && !!navigator.gpu) return 1;
+            try {
+                var c = document.createElement('canvas');
+                if (c && c.getContext && c.getContext('webgl2')) return 1;
+            } catch (e) {}
+            return 0;
         });
         if (!has_gpu) {
             EM_ASM({
-                if (window.__bladeFatal) window.__bladeFatal('WebGPU is not available in this browser.');
+                if (window.__bladeFatal) window.__bladeFatal('Neither WebGPU nor WebGL2 is available in this browser.');
             });
             return 0;
         }
