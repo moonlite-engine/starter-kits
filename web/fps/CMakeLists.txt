@@ -75,12 +75,13 @@ add_custom_command(
 add_custom_target(forge_stage_scripts DEPENDS "${WEB_SCRIPT_STAMP}")
 add_dependencies(moonlite_starforge forge_stage_scripts)
 set_property(TARGET moonlite_starforge PROPERTY LINK_DEPENDS "${WEB_SCRIPT_STAMP}")
+set_property(TARGET moonlite_starforge APPEND PROPERTY LINK_DEPENDS "${MOONLITE_ENGINE_DIR}/engine/render/assets/ui_font.ttf")
 
 if(EMSCRIPTEN)
     target_link_options(moonlite_starforge PRIVATE
         -fwasm-exceptions
         "SHELL:--embed-file ${WEB_PROJECT_DIR}/scripts@/web_project/scripts"
-        "SHELL:-sEXPORTED_FUNCTIONS=_main,_forge_start,_forge_restart,_forge_toggle_pause,_forge_toggle_mute"
+        "SHELL:-sEXPORTED_FUNCTIONS=_main,_forge_start,_forge_restart,_forge_toggle_pause,_forge_toggle_mute,_forge_set_locale"
         "SHELL:-sEXPORTED_RUNTIME_METHODS=ccall"
     )
     add_custom_command(TARGET moonlite_starforge POST_BUILD

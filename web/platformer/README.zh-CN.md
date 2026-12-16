@@ -16,14 +16,15 @@
 ## 1. 成品位置
 
 - **可直接游玩的 WASM 包**：`web/platformer/dist/`
-  - `index.html`：纸灯动画标题页、三重天阶路线简报、加载页、WebGPU 回退页，以及暂停/静音/全屏工具条
+  - `index.html`：中英双语纸灯动画标题页、三重天阶路线简报、加载页、WebGPU 回退页，以及暂停/静音/语言/全屏工具条
   - `sky_audio.js`：零素材 Web Audio 生成式配乐（84 BPM 五声音阶铺底、古筝风拨弦、竹笛应答、框鼓、风声与灯笼风铃）+ 跳跃/二段跳/冲刺/弹跳花台/碎片/存档点/净化幽影/受伤/重生/过关/通关 SFX
-  - `moonlite_lantern_skyway.js` / `moonlite_lantern_skyway.wasm`：内嵌 Luau 脚本（`scripts/common` + `scripts/kits/platformer`）的 MoonLite WebGPU 运行时（约 1.4MB wasm）
+  - `moonlite_lantern_skyway.js` / `moonlite_lantern_skyway.wasm`：内嵌 Luau 脚本（`scripts/common` + `scripts/kits/platformer`）的 MoonLite WebGPU 运行时（约 2.9MB wasm（含内嵌约 1.5MB 中英文字体））
 - **源码**：
   - `../../scripts/kits/platformer/main.luau`：移动/物理、镜头、渲染、HUD、结算、自动驾驶与 Web 钩子
+  - `../../scripts/kits/platformer/locales.luau`：zh-CN / en-US 文案表（HUD、关卡标题、暂停/过关/通关面板），通过 `common/i18n.luau` 注册进引擎
   - `../../scripts/kits/platformer/fx.luau`：池化侧视 VFX（火花、扩散环、冲刺残影、飘字）
   - `../../scripts/kits/platformer/levels.luau`：三关全部数据（平台、移动台、弹跳花台、尖刺、星辉碎片、幽影、灯笼存档点、月门、主题配色）
-  - `main.cpp` / `CMakeLists.txt`：浏览器运行器（导出 `sky_start` / `sky_restart` / `sky_toggle_pause` / `sky_toggle_mute` 给 HTML）
+  - `main.cpp` / `CMakeLists.txt`：浏览器运行器（导出 `sky_start` / `sky_restart` / `sky_toggle_pause` / `sky_toggle_mute` / `sky_set_locale` 给 HTML）
   - `index.html` / `sky_audio.js`：浏览器外壳与生成式音频
   - `build_wasm.sh`：WASM 构建脚本
   - `smoke_probe.cjs`：Playwright + Chromium(WebGPU/Vulkan) 自动冒烟脚本（截图落在 `screenshots/`）
@@ -40,6 +41,7 @@ python3 -m http.server 8793 --directory web/platformer/dist
 - 无 WebGPU 时页面会显示友好提示（`#fatal`）。
 - 想在无头环境直接验证逻辑：`node web/platformer/dist/moonlite_lantern_skyway.js`（会运行内嵌 Luau autoplay，输出 `[selftest] PASS platformer ...`）。
 - 调试/自动演示：在 URL 后加 `?autoplay=1`（如 `http://127.0.0.1:8793/index.html?autoplay=1`），游戏会自动通关三关并用于截图/冒烟。
+- 语言切换：点击标题页右上角按钮、游戏内工具条的 **中文 / EN** 按钮或按 `L` 键即可即时切换简体中文 / English；选择会存入 `localStorage` 并通过 `sky_set_locale` 通知引擎，HTML 外壳与 Luau 画布 HUD（关卡标题、飘字、暂停/过关/通关面板）同步刷新。URL 加 `?lang=zh-CN` 或 `?lang=en-US` 可指定启动语言。
 
 ## 3. 操作与玩法
 
@@ -51,6 +53,7 @@ python3 -m http.server 8793 --directory web/platformer/dist
 | 冲刺 | `Shift`、`F`、`Q` 或鼠标左/右键（有无敌帧、空中可用一次并在落地刷新、可净化幽影） |
 | 回到最近灯笼 | `R` |
 | 暂停 / 静音 / 全屏 | `Esc` 或 `P` / `M` / 右上角按钮 |
+| 切换语言（中文 / EN） | `L`、标题页右上角或工具条 **中文 / EN** 按钮 |
 | 过关/通关确认 | `Space` 或点击 |
 
 核心机制：

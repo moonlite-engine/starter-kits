@@ -18,6 +18,7 @@ const URL = process.env.SKY_URL || 'http://127.0.0.1:8793/index.html';
 const SHOT_DIR = process.env.SHOT_DIR || path.join(__dirname, 'screenshots');
 fs.mkdirSync(SHOT_DIR, { recursive: true });
 const SHOT = (name) => path.join(SHOT_DIR, name);
+const joinQuery = (u, q) => u + (u.indexOf('?') >= 0 ? '&' : '?') + q;
 
 (async () => {
   const browser = await chromium.launch({
@@ -41,7 +42,7 @@ const SHOT = (name) => path.join(SHOT_DIR, name);
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errors = [];
   wire(page, errors);
-  await page.goto(URL, { waitUntil: 'load', timeout: 60000 });
+  await page.goto(joinQuery(URL, 'lang=zh-CN'), { waitUntil: 'load', timeout: 60000 });
   await page.waitForFunction(() => {
     const b = document.querySelector('#btn-start');
     return b && !b.disabled;
@@ -53,8 +54,22 @@ const SHOT = (name) => path.join(SHOT_DIR, name);
     fatalVisible: document.querySelector('#fatal').classList.contains('visible'),
     status: document.querySelector('#status-text').textContent,
     gameState: JSON.parse(JSON.stringify(window.__skyGameState || {})),
+    lang: document.documentElement.lang,
+    langChip: document.querySelector('#btn-lang-title').textContent,
   }));
   await page.screenshot({ path: SHOT('title.png') });
+
+  // Switch HTML shell + engine locale to English from the title screen.
+  await page.click('#btn-lang-title');
+  await sleep(450);
+  const titleEn = await page.evaluate(() => ({
+    lang: document.documentElement.lang,
+    main: document.querySelector('#btn-start .btn-main').textContent,
+    chip: document.querySelector('#btn-lang-title').textContent,
+  }));
+  await page.screenshot({ path: SHOT('title-en.png') });
+  await page.click('#btn-lang-title');
+  await sleep(350);
 
   await page.click('#btn-start');
   await sleep(1700);
@@ -97,6 +112,15 @@ const SHOT = (name) => path.join(SHOT_DIR, name);
     ui: window.__skyUiState ? window.__skyUiState() : null,
   }));
   await page.screenshot({ path: SHOT('pause.png') });
+  await page.evaluate(() => document.getElementById('btn-lang').click());
+  await sleep(350);
+  const pausedEn = await page.evaluate(() => ({
+    lang: document.documentElement.lang,
+    chip: document.querySelector('#btn-lang').textContent,
+  }));
+  await page.screenshot({ path: SHOT('pause-en.png') });
+  await page.evaluate(() => document.getElementById('btn-lang').click());
+  await sleep(300);
   await page.click('#btn-pause');
   await sleep(300);
   await page.click('#btn-mute');
@@ -131,7 +155,7 @@ const SHOT = (name) => path.join(SHOT_DIR, name);
     if (t.indexOf('[selftest] PASS platformer') >= 0) autoPass = t;
   });
   auto.on('pageerror', (e) => autoErrors.push('pageerror: ' + e.message));
-  await auto.goto(URL + '?autoplay=1', { waitUntil: 'load', timeout: 60000 });
+  await auto.goto(joinQuery(URL, 'autoplay=1&lang=zh-CN'), { waitUntil: 'load', timeout: 60000 });
   await auto.waitForFunction(() => document.querySelector('#util-bar').classList.contains('visible'), null, { timeout: 30000 });
   await sleep(2600);
   await auto.screenshot({ path: SHOT('stage1.png') });
@@ -163,10 +187,11 @@ const SHOT = (name) => path.join(SHOT_DIR, name);
   }));
   await auto.close();
 
-  const report = { titleState, audio, paused, muted, autoPass, autoState, fps: fpsInfo, errors, autoErrors };
+  const report = { titleState, titleEn, audio, paused, pausedEn, muted, autoPass, autoState, fps: fpsInfo, errors, autoErrors };
   console.log(JSON.stringify(report, null, 2));
   await browser.close();
-  if (!autoPass || errors.length || autoErrors.length || !paused.pausedClass || !paused.audioPaused || !muted) {
+  if (!autoPass || errors.length || autoErrors.length || !paused.pausedClass || !paused.audioPaused || !muted ||
+      titleState.lang !== 'zh-CN' || titleEn.lang !== 'en-US' || pausedEn.lang !== 'en-US') {
     process.exit(1);
   }
 })();

@@ -15,13 +15,14 @@ English | [简体中文](README.zh-CN.md)
 ## 1. Deliverables
 
 - **Ready-to-play WASM bundle**: `web/fps/dist/`
-  - `index.html`: sci-fi title screen, four-wave mission briefing, loading screen, WebGPU fallback page, pointer-lock hint and the in-game pause / mute / fullscreen utility bar
+  - `index.html`: bilingual sci-fi title screen, four-wave mission briefing, loading screen, WebGPU fallback page, pointer-lock hint and the in-game pause / mute / language / fullscreen utility bar
   - `forge_audio.js`: asset-free Web Audio generative synth/industrial soundtrack (112 BPM, D minor, bass + kick/snare/hats + arp + boss stabs + reactor hum) plus SFX for rifle, scatter, reload, hit, kill, dash, focus, overdrive, boss attacks and more
-  - `moonlite_starforge.js` / `moonlite_starforge.wasm`: MoonLite WebGPU runtime with embedded Luau scripts (`scripts/common` + `scripts/kits/fps`), roughly 1.5 MB wasm
+  - `moonlite_starforge.js` / `moonlite_starforge.wasm`: MoonLite WebGPU runtime with embedded Luau scripts (`scripts/common` + `scripts/kits/fps`), roughly 2.9 MB wasm (includes the embedded ~1.5 MB CJK UI font)
 - **Source files**:
   - `../../scripts/kits/fps/main.luau`: gameplay state machine, first-person camera + view-model, hitscan combat, enemy AI, two-phase boss, waves, HUD, autopilot and web hooks
   - `../../scripts/kits/fps/fx.luau`: pooled VFX (hitscan tracers, muzzle/impact flashes, shock/spawn rings) moved through the shared batched transform commit
-  - `main.cpp` / `CMakeLists.txt`: browser runner (exports `forge_start` / `forge_restart` / `forge_toggle_pause` / `forge_toggle_mute` to the HTML shell)
+  - `../../scripts/kits/fps/locales.luau`: zh-CN / en-US string catalogs (weapons, waves, banners, HUD, pause/result cards) registered through `common/i18n.luau`
+  - `main.cpp` / `CMakeLists.txt`: browser runner (exports `forge_start` / `forge_restart` / `forge_toggle_pause` / `forge_toggle_mute` / `forge_set_locale` to the HTML shell)
   - `index.html` / `forge_audio.js`: browser shell and generative audio
   - `build_wasm.sh`: one-command WASM build script
   - `smoke_probe.cjs`: Playwright + Chromium (WebGPU/Vulkan) smoke test that saves screenshots into `screenshots/`
@@ -39,6 +40,7 @@ python3 -m http.server 8795 --directory web/fps/dist
 - After clicking **DEPLOY TO THE FORGE**, click once on the canvas to lock the mouse pointer (click again if you released it). Pressing `Esc` releases the pointer and pauses the run.
 - Headless logic check: `node web/fps/dist/moonlite_starforge.js` (runs the embedded Luau autoplay and prints `[selftest] PASS fps ...`).
 - Auto demo / screenshots: append `?autoplay=1` (`http://127.0.0.1:8795/index.html?autoplay=1`) — the autopilot clears all four waves including the boss.
+- Language: switch 简体中文 / English with the title-screen chip (top-right), the in-game utility-bar **中文 / EN** button, or the `L` key. The choice is stored in `localStorage` and sent to the engine via `forge_set_locale`, so the HTML shell, pointer hint and Luau canvas HUD (weapons, waves, banners, pause/result cards) switch live. Append `?lang=zh-CN` or `?lang=en-US` to choose at boot.
 
 ## 3. Controls & Gameplay
 
@@ -52,6 +54,7 @@ python3 -m http.server 8795 --directory web/fps/dist
 | Switch weapon | `1` Pulse Rifle / `2` Scatter Cannon |
 | Overdrive ultimate | `B` when the OVERDRIVE gauge is full — 8s of +50% damage, 1.72x fire rate, faster movement |
 | Pause / Mute | `Tab` or `Esc` / `M` |
+| Switch language (中文 / EN) | `L`, title-screen chip or top-right **中文 / EN** button |
 | Restart after result | `R`, `Space` or click |
 
 Core mechanics:

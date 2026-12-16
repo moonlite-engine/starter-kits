@@ -12,13 +12,14 @@ English | [简体中文](README.zh-CN.md)
 ## 1. Deliverables
 
 - **Ready-to-play WASM bundle**: `web/action/dist/`
-  - `index.html`: title screen, combat briefing, HUD frame, pause/mute/fullscreen buttons, loading screen and WebGPU fallback page
+  - `index.html`: bilingual title screen, combat briefing, HUD frame, pause/mute/language/fullscreen buttons, loading screen and WebGPU fallback page
   - `blade_audio.js`: asset-free Web Audio generative soundtrack (taiko + bass + koto-style plucks + pads) plus SFX for slash, heavy, dash, perfect dodge, Echo Storm and more
-  - `moonlite_blade_echo.js` / `moonlite_blade_echo.wasm`: MoonLite WebGPU runtime with embedded Luau scripts (`scripts/common` + `scripts/kits/action`), roughly 1.4 MB wasm
+  - `moonlite_blade_echo.js` / `moonlite_blade_echo.wasm`: MoonLite WebGPU runtime with embedded Luau scripts (`scripts/common` + `scripts/kits/action`), roughly 2.9 MB wasm (includes the embedded ~1.5 MB CJK UI font)
 - **Source files**:
   - `../scripts/kits/action/main.luau`: gameplay, 4 waves, two-phase boss, HUD, camera and post-processing
   - `../scripts/kits/action/fx.luau`: pooled VFX (slash arcs, shock rings, thrust lines, dash afterimages, warning borders, floating damage popups)
-  - `main.cpp` / `CMakeLists.txt`: browser runner (exports C hooks such as `blade_start` / `blade_toggle_pause` / `blade_toggle_mute` to the HTML shell)
+  - `../scripts/kits/action/locales.luau`: zh-CN / en-US string catalogs registered in the engine through `common/i18n.luau`
+  - `main.cpp` / `CMakeLists.txt`: browser runner (exports C hooks such as `blade_start` / `blade_toggle_pause` / `blade_toggle_mute` / `blade_set_locale` to the HTML shell)
   - `index.html` / `blade_audio.js`: browser shell and generative audio
   - `build_wasm.sh`: WASM build script
   - `smoke_probe.cjs`: Playwright + Chromium (WebGPU/Vulkan) automated smoke test (writes screenshots to `screenshots/`)
@@ -35,6 +36,7 @@ python3 -m http.server 8792 --directory web/action/dist
 - Without WebGPU the page shows a friendly fallback message (`#fatal`).
 - Headless logic check: `node web/action/dist/moonlite_blade_echo.js` runs the embedded Luau autoplay and prints `[selftest] PASS action ...`.
 - Debug / auto-demo mode: append `?autoplay=1` to the URL (e.g. `http://127.0.0.1:8792/index.html?autoplay=1`); the autopilot plays through the full run and is used for screenshots and smoke tests.
+- Language: switch 简体中文 / English with the title-screen chip (top-right), the in-game utility-bar **中文 / EN** button, or the `L` key. The choice is stored in `localStorage` and sent to the engine via `blade_set_locale`, so the HTML shell and Luau canvas HUD (waves, banners, pause/result cards) switch live. Append `?lang=zh-CN` or `?lang=en-US` to choose at boot.
 
 ## 3. Controls & Gameplay
 
@@ -47,6 +49,7 @@ python3 -m http.server 8792 --directory web/action/dist
 | Dash (i-frames) | `Space` |
 | Echo Storm | `B` (when the Echo gauge is full at 100; three full-screen moon rings) |
 | Pause / Mute / Fullscreen | `ESC` or `P` / `M` / top-right buttons |
+| Switch language (中文 / EN) | `L`, title-screen chip or top-right **中文 / EN** button |
 
 Core mechanics:
 

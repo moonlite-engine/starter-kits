@@ -15,7 +15,20 @@ local levels = require("kits/platformer/levels")
 local mathx = require("common/mathx")
 local test = require("common/test")
 local ui = require("common/ui")
+local i18n = require("common/i18n")
+local locales = require("kits/platformer/locales")
 local fx = require("kits/platformer/fx")
+
+local tr = i18n.t
+local tf = i18n.format
+
+local function stage_title(stage)
+    return tr("stage." .. stage.id .. ".title")
+end
+
+local function stage_subtitle(stage)
+    return tr("stage." .. stage.id .. ".subtitle")
+end
 
 local M = {}
 
@@ -1019,7 +1032,7 @@ local function begin_stage(index)
     local T = stage.theme
     state.mode = "playing"
     state.paused = false
-    state.banner = { title = stage.title, sub = stage.subtitle, color = T.trim, t = 0.0, life = 2.3 }
+    state.banner = { title = stage_title(stage), sub = stage_subtitle(stage), color = T.trim, t = 0.0, life = 2.3 }
     if state.is_web then
         moonlite.log("[stage] " .. tostring(index))
     end
@@ -1169,7 +1182,7 @@ local function hurt_player(amount, src_x)
         add_shake(0.38)
         fx.burst(p.x, p.y, 28, C_WARM, { speed = 6.2, up = 2.2, life = 0.7 })
         fx.add_ring(p.x, p.y, 0.25, 2.1, C_WARM, { life = 0.45, thick = 0.11, segs = 18 })
-        fx.add_popup(p.x, p.y + 1.15, "LIGHT SHATTERED", C_WARM, 1.2)
+        fx.add_popup(p.x, p.y + 1.15, tr("popup.light_shattered"), C_WARM, 1.2)
         respawn_at_checkpoint(true, true)
     end
 end
@@ -1192,7 +1205,7 @@ local function bounce_pad(pad)
     p.gliding = false
     fx.add_ring(pad.x, pad.top + 0.28, 0.18, 1.15, C_WARM, { life = 0.34, thick = 0.085, segs = 16, sy = 0.55 })
     fx.burst(pad.x, pad.top + 0.4, 10, C_WARM, { speed = 3.2, up = 2.6, life = 0.45 })
-    fx.add_popup(pad.x, pad.top + 1.5, "BOOST!", C_WARM, 0.95)
+    fx.add_popup(pad.x, pad.top + 1.5, tr("popup.boost"), C_WARM, 0.95)
     add_shake(0.10)
     sfx("pad")
 end
@@ -1211,10 +1224,10 @@ local function collect_shard(s, idx)
     sfx("shard")
     if state.stage_shards >= SHARD_TOTAL then
         state.score += 800
-        fx.add_popup(s.x, s.y + 1.25, "SKY SIGIL +800", C_GOLD, 1.12)
+        fx.add_popup(s.x, s.y + 1.25, tr("popup.sigil"), C_GOLD, 1.12)
         fx.add_ring(s.x, s.y, 0.2, 2.0, C_GOLD, { life = 0.6, thick = 0.1, segs = 18 })
         fx.burst(s.x, s.y, 18, C_GOLD, { speed = 5.0, up = 2.0, life = 0.75 })
-        state.toast = { text = "ALL SHARDS  -  SKY SIGIL BONUS", t = 0.0, life = 2.2, color = C_GOLD }
+        state.toast = { text = tr("toast.all_shards"), t = 0.0, life = 2.2, color = C_GOLD }
         add_chroma(0.28)
         sfx("shard_all")
     end
@@ -1228,8 +1241,8 @@ local function activate_checkpoint(cp)
     cp.pulse = 0.8
     fx.add_ring(cp.x, cp.top + 1.9, 0.25, 1.65, C_GOLD, { life = 0.5, thick = 0.1, segs = 18 })
     fx.burst(cp.x, cp.top + 1.9, 16, C_GOLD, { speed = 3.6, up = 2.4, life = 0.65 })
-    fx.add_popup(cp.x, cp.top + 2.85, "LANTERN LIT", C_GOLD, 1.0)
-    state.toast = { text = "CHECKPOINT LIT", t = 0.0, life = 1.8, color = C_GOLD }
+    fx.add_popup(cp.x, cp.top + 2.85, tr("popup.lantern_lit"), C_GOLD, 1.0)
+    state.toast = { text = tr("toast.checkpoint"), t = 0.0, life = 1.8, color = C_GOLD }
     state.score += 100
     add_chroma(0.18)
     sfx("checkpoint")
@@ -1244,7 +1257,7 @@ local function banish_wisp(w)
     fx.burst(w.x, w.y, 18, C_VIOLET, { speed = 5.0, up = 1.2, life = 0.55 })
     fx.burst(w.x, w.y, 8, C_WHITE, { speed = 3.0, up = 0.6, life = 0.35 })
     fx.add_ring(w.x, w.y, 0.2, 1.7, C_VIOLET, { life = 0.4, thick = 0.095, segs = 18 })
-    fx.add_popup(w.x, w.y + 0.9, "+250  BANISHED", C_VIOLET, 1.05)
+    fx.add_popup(w.x, w.y + 0.9, tr("popup.banished"), C_VIOLET, 1.05)
     add_chroma(0.32)
     add_shake(0.16)
     state.slowmo = 0.18
@@ -2081,17 +2094,17 @@ local function draw_hud(inp)
     ui.rect(lx, ly, lw, lh, 0.022, 0.026, 0.062, 0.66)
     ui.rect(lx, ly, 3, lh, trim[1], trim[2], trim[3], 0.9)
     ui.rect(lx, ly, lw, 1, trim[1], trim[2], trim[3], 0.45)
-    ui.text(lx + 16, ly + 10, 0.72, string.format("STAGE %d / %d", state.stage_index, levels.COUNT),
+    ui.text(lx + 16, ly + 10, 0.72, tf("hud.stage", state.stage_index, levels.COUNT),
             trim[1], trim[2], trim[3], 0.95)
-    ui.text(lx + 16, ly + 28, 1.02, stage.title, 0.94, 0.96, 1.0, 1.0)
+    ui.text(lx + 16, ly + 28, 1.02, stage_title(stage), 0.94, 0.96, 1.0, 1.0)
     ui.rect(lx + 16, ly + 52, lw - 32, 1, 1.0, 1.0, 1.0, 0.12)
-    ui.text(lx + 16, ly + 61, 0.72, "LIGHT", 0.74, 0.82, 0.94, 0.9)
+    ui.text(lx + 16, ly + 61, 0.72, tr("hud.light"), 0.74, 0.82, 0.94, 0.9)
     for i = 1, MAX_HEARTS do
         draw_lantern_icon(lx + 66 + (i - 1) * 27, ly + 58, i <= p.hearts, C_WARM)
     end
-    ui.text(lx + 160, ly + 61, 0.72, string.format("SHARDS %d / %d", state.stage_shards, SHARD_TOTAL),
+    ui.text(lx + 160, ly + 61, 0.72, tf("hud.shards", state.stage_shards, SHARD_TOTAL),
             trim[1], trim[2], trim[3], 0.95)
-    ui.text(lx + 16, ly + 85, 0.62, stage.subtitle, 0.62, 0.72, 0.86, 0.8)
+    ui.text(lx + 16, ly + 85, 0.62, stage_subtitle(stage), 0.62, 0.72, 0.86, 0.8)
 
     -- ---- top-center: stage progress rail ----
     local bw = 300
@@ -2111,30 +2124,30 @@ local function draw_hud(inp)
     -- goal diamond marker
     local gr = 5.0 + 1.2 * math.sin(vtime * 3.0)
     ui.rect(bx + bw - 2, by + 8 - 4, 4, 4, T.accent2[1], T.accent2[2], T.accent2[3], 0.95)
-    ui.text(bx - 10, by + 22, 0.55, "ASCENT", 0.62, 0.70, 0.82, 0.8)
-    ui.text_right(bx + bw + 10, by + 22, 0.55, "MOON GATE", 0.62, 0.70, 0.82, 0.8)
+    ui.text(bx - 10, by + 22, 0.55, tr("hud.ascent"), 0.62, 0.70, 0.82, 0.8)
+    ui.text_right(bx + bw + 10, by + 22, 0.55, tr("hud.moon_gate"), 0.62, 0.70, 0.82, 0.8)
 
     -- ---- top-right: score + clock ----
     local sw, sh = 274, 100
     local sx0, sy0 = w - sw - 24, 58
     ui.rect(sx0, sy0, sw, sh, 0.022, 0.026, 0.062, 0.62)
     ui.rect(sx0, sy0, sw, 2, trim[1], trim[2], trim[3], 0.8)
-    ui.text(sx0 + 14, sy0 + 10, 0.68, "SCORE", 0.68, 0.78, 0.90, 1.0)
+    ui.text(sx0 + 14, sy0 + 10, 0.68, tr("hud.score"), 0.68, 0.78, 0.90, 1.0)
     ui.text_right(sx0 + sw - 14, sy0 + 8, 1.42, string.format("%06d", state.score or 0), 0.98, 0.95, 0.84, 1.0)
-    ui.text(sx0 + 14, sy0 + 54, 0.86, string.format("TIME   %s", fmt_time(state.stage_time)), 0.86, 0.92, 1.0, 1.0)
-    ui.text_right(sx0 + sw - 14, sy0 + 58, 0.72, string.format("WISPS %d", state.stage_wisps), 0.78, 0.70, 0.96, 0.95)
+    ui.text(sx0 + 14, sy0 + 54, 0.86, tf("hud.time", fmt_time(state.stage_time)), 0.86, 0.92, 1.0, 1.0)
+    ui.text_right(sx0 + sw - 14, sy0 + 58, 0.72, tf("hud.wisps", state.stage_wisps), 0.78, 0.70, 0.96, 0.95)
     local q = "C"
     if state.stage_shards >= SHARD_TOTAL then q = "S" elseif state.stage_shards >= 6 then q = "A" elseif state.stage_shards >= 4 then q = "B" end
-    ui.text(sx0 + 14, sy0 + 76, 0.6, string.format("PACE  %s", q), 0.58, 0.66, 0.80, 0.8)
+    ui.text(sx0 + 14, sy0 + 76, 0.6, tf("hud.pace", q), 0.58, 0.66, 0.80, 0.8)
 
     -- ---- bottom control strip ----
     if state.mode == "playing" then
         ui.rect(0, h - 36, w, 36, 0.012, 0.014, 0.04, 0.60)
         ui.rect(0, h - 36, w, 1, trim[1], trim[2], trim[3], 0.32)
         ui.text(24, h - 26, 0.82,
-                "A / D  MOVE    SPACE  JUMP x2  (HOLD TO GLIDE)    SHIFT / F  DASH    R  RETURN TO LANTERN",
+                tr("hud.controls"),
                 0.76, 0.84, 0.95, 0.94)
-        ui.text_right(w - 24, h - 26, 0.78, "ESC PAUSE   M MUTE", 0.62, 0.72, 0.86, 0.85)
+        ui.text_right(w - 24, h - 26, 0.78, tr("hud.footer_right"), 0.62, 0.72, 0.86, 0.85)
     end
 
     -- ---- toast ----
@@ -2170,11 +2183,11 @@ local function draw_title_canvas()
     if state.is_web then return end
     local w, h = ui.W, ui.H
     ui.rect(0, 0, w, h, 0.012, 0.014, 0.045, 0.30)
-    ui.center_panel("LANTERN SKYWAY", {
-        "A twilight platformer - PLATFORMER starter kit",
-        "A/D move  ·  Space/W/Up jump x2  ·  hold to glide with the paper kite",
-        "Shift/F or RMB dash through shadow wisps  ·  R return to last lantern",
-        "Collect 8 shards, light the lanterns and reach the Moon Gate.",
+    ui.center_panel(tr("title.name"), {
+        tr("title.tagline"),
+        tr("title.line1"),
+        tr("title.line2"),
+        tr("title.line3"),
     }, { w = 700, h = 268, r = 1.0, g = 0.76, b = 0.34 })
 end
 
@@ -2186,11 +2199,14 @@ local function draw_pause_overlay()
     ui.panel(bx, by, bw, bh, 0.93, 0.022, 0.027, 0.064)
     ui.rect(bx, by, bw, 3, C_WARM[1], C_WARM[2], C_WARM[3], 0.95)
     ui.rect(bx, by + bh - 3, bw, 3, C_WARM[1], C_WARM[2], C_WARM[3], 0.45)
-    ui.text_center(by + 26, 1.75, "PAUSED", 0.98, 0.94, 0.84, 1.0)
-    ui.text_center(by + 74, 0.92, "The skyway holds its breath.", 0.82, 0.88, 0.96, 0.95)
-    ui.text_center(by + 112, 0.82, "Click the pause button or press ESC / P to keep climbing.", 0.72, 0.80, 0.92, 0.95)
-    ui.text_center(by + 152, 0.78, "A/D move  ·  SPACE jump / double jump / hold glide  ·  SHIFT dash  ·  R lantern",
+    ui.text_center(by + 26, 1.75, tr("pause.title"), 0.98, 0.94, 0.84, 1.0)
+    ui.text_center(by + 74, 0.92, tr("pause.line1"), 0.82, 0.88, 0.96, 0.95)
+    ui.text_center(by + 112, 0.82, tr("pause.line2"), 0.72, 0.80, 0.92, 0.95)
+    ui.text_center(by + 152, 0.78, tr("pause.line3"),
                    0.62, 0.72, 0.86, 0.9)
+    if not state.is_web then
+        i18n.draw_toggle_button(bx + (bw - 140) * 0.5, by + 182, 140, 28, { scale = 0.86 })
+    end
 end
 
 local function draw_clear_overlay()
@@ -2207,23 +2223,23 @@ local function draw_clear_overlay()
     local c = T.trim
     ui.rect(bx, by, bw, 3, c[1], c[2], c[3], 0.95 * fade)
     ui.rect(bx, by + bh - 3, bw, 3, c[1], c[2], c[3], 0.5 * fade)
-    ui.text_center(by + 20, 0.76, "LANTERN LIT", c[1], c[2], c[3], fade)
-    ui.text_center(by + 44, 1.95, "STAGE CLEAR", 0.96, 0.97, 1.0, fade)
-    ui.text_center(by + 96, 0.85, stage.title, T.accent2[1], T.accent2[2], T.accent2[3], fade * 0.95)
+    ui.text_center(by + 20, 0.76, tr("clear.kicker"), c[1], c[2], c[3], fade)
+    ui.text_center(by + 44, 1.95, tr("clear.title"), 0.96, 0.97, 1.0, fade)
+    ui.text_center(by + 96, 0.85, stage_title(stage), T.accent2[1], T.accent2[2], T.accent2[3], fade * 0.95)
 
     draw_rank_letter(res.rank, bx + bw * 0.5, by + 128, 3.35)
     local rc = res.rank == "S" and C_GOLD or (res.rank == "A" and C_MINT or (res.rank == "B" and C_CYAN or C_WHITE))
-    ui.text_center(by + 236, 0.78, "STYLE RANK", rc[1], rc[2], rc[3], fade * 0.95)
+    ui.text_center(by + 236, 0.78, tr("clear.rank_label"), rc[1], rc[2], rc[3], fade * 0.95)
 
     local col1, col2 = bx + 86, bx + bw * 0.5 + 26
     local sy = by + 272
     local left = {
-        string.format("TIME        %s", fmt_time(res.time)),
-        string.format("SHARDS      %d / %d", res.shards, SHARD_TOTAL),
+        tf("clear.time", fmt_time(res.time)),
+        tf("clear.shards", res.shards, SHARD_TOTAL),
     }
     local right = {
-        string.format("SCORE       %04d", res.score),
-        string.format("FALLS %d   WISPS %d", res.deaths, res.wisps),
+        tf("clear.score", res.score),
+        tf("clear.falls_wisps", res.deaths, res.wisps),
     }
     for i = 1, 2 do
         ui.text(col1, sy + (i - 1) * 26, 0.84, left[i], 0.82, 0.90, 0.98, fade)
@@ -2234,9 +2250,9 @@ local function draw_clear_overlay()
         local final_stage = state.stage_index >= levels.COUNT
         local prompt
         if state.autoplay then
-            prompt = final_stage and "CLAIMING THE SKYWAY..." or "ASCENDING TO THE NEXT STAGE..."
+            prompt = final_stage and tr("clear.claim_auto") or tr("clear.next_auto")
         else
-            prompt = final_stage and "SPACE / CLICK   ·   CLAIM THE SKYWAY" or "SPACE / CLICK   ·   CONTINUE THE ASCENT"
+            prompt = final_stage and tr("clear.claim_prompt") or tr("clear.next_prompt")
         end
         ui.text_center(by + bh - 46, 0.86, prompt, 0.92, 0.94, 1.0, blink * fade)
     end
@@ -2254,26 +2270,26 @@ local function draw_victory_overlay()
     ui.panel(bx, by, bw, bh, 0.94 * fade, 0.022, 0.028, 0.066)
     ui.rect(bx, by, bw, 3, C_GOLD[1], C_GOLD[2], C_GOLD[3], 0.95 * fade)
     ui.rect(bx, by + bh - 3, bw, 3, C_GOLD[1], C_GOLD[2], C_GOLD[3], 0.5 * fade)
-    ui.text_center(by + 20, 0.78, "ALL LANTERNS BURN", C_GOLD[1], C_GOLD[2], C_GOLD[3], fade)
-    ui.text_center(by + 44, 1.95, "SKYWAY RELIT", 0.97, 0.96, 0.88, fade)
-    ui.text_center(by + 98, 0.85, "THE MOON GATE OPENS ABOVE THE LAST EAVE", C_WARM[1], C_WARM[2], C_WARM[3], fade * 0.95)
+    ui.text_center(by + 20, 0.78, tr("victory.kicker"), C_GOLD[1], C_GOLD[2], C_GOLD[3], fade)
+    ui.text_center(by + 44, 1.95, tr("victory.title"), 0.97, 0.96, 0.88, fade)
+    ui.text_center(by + 98, 0.85, tr("victory.sub"), C_WARM[1], C_WARM[2], C_WARM[3], fade * 0.95)
 
     draw_rank_letter(res.rank, bx + bw * 0.5, by + 132, 3.55)
     local rc = res.rank == "S" and C_GOLD or (res.rank == "A" and C_MINT or (res.rank == "B" and C_CYAN or C_WHITE))
-    local label = res.rank == "S" and "SKYWAY LEGEND" or (res.rank == "A" and "LANTERN MASTER" or (res.rank == "B" and "STEADY COURIER" or "WANDERING FOX"))
-    ui.text_center(by + 246, 0.82, "FINAL RANK  ·  " .. label, rc[1], rc[2], rc[3], fade)
+    local label = res.rank == "S" and tr("victory.rank_s") or (res.rank == "A" and tr("victory.rank_a") or (res.rank == "B" and tr("victory.rank_b") or tr("victory.rank_c")))
+    ui.text_center(by + 246, 0.82, tr("victory.rank_line", { label = label }), rc[1], rc[2], rc[3], fade)
 
     local col1, col2 = bx + 82, bx + bw * 0.5 + 26
     local sy = by + 284
     local left = {
-        string.format("SCORE        %06d", res.score),
-        string.format("SHARDS       %d / %d", res.shards, levels.COUNT * SHARD_TOTAL),
-        string.format("WISPS BANISHED  %d", res.wisps),
+        tf("victory.score", res.score),
+        tf("victory.shards", res.shards, levels.COUNT * SHARD_TOTAL),
+        tf("victory.wisps", res.wisps),
     }
     local right = {
-        string.format("TIME         %s", fmt_time(res.time)),
-        string.format("FALLS        %d", res.deaths),
-        string.format("STAGES       %d / %d", levels.COUNT, levels.COUNT),
+        tf("victory.time", fmt_time(res.time)),
+        tf("victory.falls", res.deaths),
+        tf("victory.stages", levels.COUNT, levels.COUNT),
     }
     for i = 1, 3 do
         ui.text(col1, sy + (i - 1) * 25, 0.8, left[i], 0.82, 0.90, 0.98, fade)
@@ -2281,7 +2297,7 @@ local function draw_victory_overlay()
     end
     local blink = 0.72 + 0.28 * math.sin(state.visual_time * 5.5)
     if state.end_timer > 0.85 then
-        local prompt = state.autoplay and "THANK YOU FOR FLYING THE LANTERN SKYWAY" or "SPACE / CLICK   ·   RUN THE SKYWAY AGAIN"
+        local prompt = state.autoplay and tr("victory.thanks") or tr("victory.again")
         ui.text_center(by + bh - 44, 0.86, prompt, 0.92, 0.94, 1.0, blink * fade)
     end
 end
@@ -2348,7 +2364,7 @@ local function update_sim(raw, inp)
             update_interactions(sim_dt)
         end
         if state.mode == "playing" and state.player.y < KILL_Y then
-            state.toast = { text = "FELL INTO THE CLOUDS", t = 0.0, life = 1.6, color = C_CORAL }
+            state.toast = { text = tr("toast.fell"), t = 0.0, life = 1.6, color = C_CORAL }
             respawn_at_checkpoint(true, false)
         end
     elseif state.mode == "clear" then
@@ -2372,6 +2388,7 @@ local function update_sim(raw, inp)
 end
 
 function M.on_init()
+    i18n.setup(locales)
     state.is_web = moonlite.dev_flag("web") == "1"
     state.autoplay = input.autoplay()
     state.mode = "title"
@@ -2427,7 +2444,7 @@ function M.on_update(dt)
     end
 
     if state.mode == "title" then
-        if not state.autoplay and (input.pressed(inp, input.JUMP) or input.pressed(inp, input.PRIMARY)) then
+        if not state.autoplay and not state.is_web and (input.pressed(inp, input.JUMP) or input.pressed(inp, input.PRIMARY)) then
             state.start_requested = true
         end
         update_timers(raw)
@@ -2493,6 +2510,11 @@ function M.web_toggle_mute()
     state.muted = not state.muted
     moonlite.set_bus_volume(0, state.muted and 0.0 or 1.0)
     return state.muted
+end
+
+function M.web_set_locale(locale)
+    i18n.set_locale(locale)
+    return i18n.locale()
 end
 
 return M

@@ -14,7 +14,12 @@ local input = require("common/input")
 local mathx = require("common/mathx")
 local test = require("common/test")
 local ui = require("common/ui")
+local i18n = require("common/i18n")
+local locales = require("kits/action/locales")
 local fx = require("kits/action/fx")
+
+local tr = i18n.t
+local tf = i18n.format
 
 local M = {}
 
@@ -90,16 +95,16 @@ local ENEMY_DEFS = {
 }
 
 local WAVES = {
-    { name = "ASHEN RONIN", sub = "WAVE I  ·  CUT THROUGH THE FIRST RING",
+    { name = "wave.1.name", sub = "wave.1.sub",
       color = { 1.0, 0.38, 0.32 },
       spawns = { { kind = "ronin", count = 4 } } },
-    { name = "CINDER PACK", sub = "WAVE II  ·  DODGE THE PACK",
+    { name = "wave.2.name", sub = "wave.2.sub",
       color = { 1.0, 0.66, 0.30 },
       spawns = { { kind = "ronin", count = 2 }, { kind = "skitter", count = 3 }, { kind = "orbiter", count = 1 } } },
-    { name = "IRON VIGIL", sub = "WAVE III  ·  BREAK THE HEAVY GUARD",
+    { name = "wave.3.name", sub = "wave.3.sub",
       color = { 0.72, 0.44, 1.0 },
       spawns = { { kind = "brute", count = 2 }, { kind = "orbiter", count = 2 }, { kind = "skitter", count = 2 } } },
-    { name = "ECLIPSE SHOGUN", sub = "WAVE IV  ·  FINAL DUEL",
+    { name = "wave.4.name", sub = "wave.4.sub",
       color = { 1.0, 0.28, 0.55 }, boss = true,
       spawns = { { kind = "boss", count = 1 } } },
 }
@@ -651,9 +656,9 @@ spawn_wave = function(index)
             e.spawn_t = e.spawn_max + (kind == "boss" and 0.0 or (i - 1) * 0.06)
         end
     end
-    local sub = wave.sub
+    local sub = tr(wave.sub)
     if wave.boss then
-        sub = "WAVE IV  ·  FINAL DUEL"
+        sub = tr("wave.4.sub")
         moonlite.set_clear_color(0.035, 0.012, 0.032, 1.0)
         gfx.tone(0.0, 1.2, -2.0, 90.0, 0.9, 0.55)
     else
@@ -661,7 +666,7 @@ spawn_wave = function(index)
         gfx.tone(0.0, 1.0, 0.0, 240.0 + index * 55.0, 0.35, 0.35)
     end
     state.banner = {
-        title = wave.name, sub = sub, t = 0.0, life = 2.25,
+        title = tr(wave.name), sub = sub, t = 0.0, life = 2.25,
         color = wave.color or { 0.7, 0.9, 1.0 },
     }
 end
@@ -706,7 +711,7 @@ damage_enemy = function(e, dmg, dx, dz, push, kind, crit)
     p.force = math.min(FORCE_MAX, p.force + force_gain)
     if p.force >= FORCE_MAX and before_force < FORCE_MAX and not p.ready_announced then
         p.ready_announced = true
-        fx.add_popup(p.x, 2.25, p.z, "ECHO STORM READY", GOLD_COL, 1.15)
+        fx.add_popup(p.x, 2.25, p.z, tr("popup.echo_ready"), GOLD_COL, 1.15)
         gfx.tone(p.x, 1.6, p.z, 880.0, 0.28, 0.35)
     end
     damage_apply_popup(e, dmg, crit)
@@ -751,7 +756,7 @@ kill_enemy = function(e, kind)
         gfx.tone(e.x, 1.8, e.z, 660.0, 0.7, 0.3)
         state.boss = nil
         state.boss_blades_active = false
-        fx.add_popup(e.x, e.y + 2.4, e.z, "SHOGUN FELLED", GOLD_COL, 1.8)
+        fx.add_popup(e.x, e.y + 2.4, e.z, tr("popup.shogun_felled"), GOLD_COL, 1.8)
     else
         state.freeze = math.max(state.freeze, 0.035)
         add_shake(0.12)
@@ -801,7 +806,7 @@ trigger_perfect_dodge = function(attacker)
     add_shake(0.20)
     add_chroma(0.55)
     trigger_shockwave(0.55, 0.7)
-    fx.add_popup(p.x, 2.15, p.z, "PERFECT DODGE", { 0.55, 0.95, 1.0 }, 1.55)
+    fx.add_popup(p.x, 2.15, p.z, tr("popup.perfect_dodge"), { 0.55, 0.95, 1.0 }, 1.55)
     fx.add_ring(p.x, p.z, 0.45, 4.2, { 0.45, 0.90, 1.0 }, { life = 0.45, thick = 0.28, y = 0.42, em = 2.4 })
     fx.add_ring(p.x, p.z, 0.45, 3.0, GOLD_COL, { life = 0.35, thick = 0.2, y = 0.5, delay = 0.04, em = 2.0 })
     gfx.emit(p.x, 1.2, p.z, 34, 0.55, 0.92, 1.0, 2.0, 7.0, 0.16, 0.5)
@@ -917,7 +922,7 @@ start_ult = function()
         fx.add_arc(p.x, p.z, ang, 4.4, 1.55, i % 2 == 0 and GOLD_COL or { 0.30, 0.78, 1.0 },
                    { delay = i * 0.035, life = 0.36, thick = 0.34, segments = 10, y = 1.05, expand = 0.18 })
     end
-    fx.add_popup(p.x, 2.55, p.z, "ECHO STORM", GOLD_COL, 1.9)
+    fx.add_popup(p.x, 2.55, p.z, tr("popup.echo_storm"), GOLD_COL, 1.9)
     gfx.emit(p.x, 1.1, p.z, 60, 0.55, 0.90, 1.0, 2.0, 9.0, 0.18, 0.8)
     gfx.emit(p.x, 1.1, p.z, 26, 1.0, 0.82, 0.4, 1.5, 7.0, 0.16, 0.7)
     gfx.light(p.x, 1.8, p.z, 16.0, 0.55, 0.88, 1.0, 7.5)
@@ -1072,11 +1077,11 @@ local function update_boss(e, dt)
         add_chroma(0.75)
         trigger_shockwave(1.0, 0.9)
         fx.add_ring(e.x, e.z, 0.5, 7.5, { 1.0, 0.34, 0.62 }, { life = 0.6, thick = 0.48, y = 0.46, em = 2.5 })
-        fx.add_popup(e.x, e.y + 2.8, e.z, "ECLIPSE AWAKENED", { 1.0, 0.45, 0.68 }, 1.65)
+        fx.add_popup(e.x, e.y + 2.8, e.z, tr("banner.awakened"), { 1.0, 0.45, 0.68 }, 1.65)
         gfx.emit(e.x, 1.4, e.z, 80, 1.0, 0.36, 0.66, 2.2, 9.0, 0.22, 0.9)
         gfx.light(e.x, 2.2, e.z, 18.0, 1.0, 0.35, 0.6, 6.5)
         gfx.tone(e.x, 1.2, e.z, 85.0, 0.8, 0.55)
-        state.banner = { title = "ECLIPSE AWAKENED", sub = "PHASE II  ·  THE BLADE DEVOURS THE MOON",
+        state.banner = { title = tr("banner.awakened"), sub = tr("banner.awakened_sub"),
                          t = 0.0, life = 2.2, color = { 1.0, 0.36, 0.62 } }
         if not e.summon_done then
             e.summon_done = true
@@ -2079,7 +2084,7 @@ local function draw_hud(inp)
     -- ---- top-left vitals ----
     ui.panel(24, 20, 344, 112, 0.62, 0.02, 0.028, 0.06)
     ui.rect(24, 20, 344, 2, 0.35, 0.78, 1.0, 0.85)
-    ui.text(40, 26, 0.82, "ECHO WARDEN  //  VITAL", 0.62, 0.78, 0.90, 1.0)
+    ui.text(40, 26, 0.82, tr("hud.vital"), 0.62, 0.78, 0.90, 1.0)
     local hp_frac = math.max(0.0, p.hp) / p.max_hp
     local hp_r, hp_g, hp_b = 0.32, 0.86, 1.0
     if hp_frac < 0.34 then hp_r, hp_g, hp_b = 1.0, 0.32, 0.34 end
@@ -2089,11 +2094,11 @@ local function draw_hud(inp)
     local fpulse = full_force and (0.82 + 0.18 * math.sin(vtime * 9.0)) or 1.0
     ui.bar(40, 72, 272, 10, p.force / FORCE_MAX, 1.0 * fpulse, 0.78 * fpulse, 0.33 * fpulse, 0.10, 0.09, 0.12)
     if full_force then
-        ui.text(40, 87, 0.80, "ECHO FULL · [B] STORM", 1.0, 0.86, 0.45, 0.75 + 0.25 * math.sin(vtime * 9.0))
+        ui.text(40, 87, 0.80, tr("hud.echo_full"), 1.0, 0.86, 0.45, 0.75 + 0.25 * math.sin(vtime * 9.0))
     else
-        ui.text(40, 87, 0.80, string.format("ECHO %d%%", math.floor(p.force)), 0.86, 0.78, 0.56, 1.0)
+        ui.text(40, 87, 0.80, tf("hud.echo_pct", math.floor(p.force)), 0.86, 0.78, 0.56, 1.0)
     end
-    ui.text(214, 87, 0.78, p.dash_cd <= 0.0 and "DASH READY" or "DASH ...",
+    ui.text(214, 87, 0.78, p.dash_cd <= 0.0 and tr("hud.dash_ready") or tr("hud.dash_cd"),
             p.dash_cd <= 0.0 and 0.55 or 0.5, p.dash_cd <= 0.0 and 0.9 or 0.55, p.dash_cd <= 0.0 and 0.78 or 0.65, 1.0)
     -- Dash cooldown pip line.
     ui.rect(40, 108, 272, 4, 0.08, 0.10, 0.16, 0.9)
@@ -2102,9 +2107,9 @@ local function draw_hud(inp)
 
     -- ---- top-center wave / boss ----
     local wave = WAVES[state.wave or 1]
-    local wave_txt = string.format("WAVE %d / %d  ·  %s", math.max(1, state.wave or 1), #WAVES, wave and wave.name or "")
+    local wave_txt = tf("hud.wave", math.max(1, state.wave or 1), #WAVES, wave and tr(wave.name) or "")
     ui.text_center(20, 1.02, wave_txt, 0.80, 0.88, 0.98, 1.0)
-    ui.text_center(43, 0.82, string.format("FOES %d   ·   TIME %.1f", state.enemies_alive, state.game_time or 0.0),
+    ui.text_center(43, 0.82, tf("hud.foes_time", state.enemies_alive, state.game_time or 0.0),
                    0.62, 0.76, 0.88, 0.95)
     if state.boss and state.boss.alive then
         local b = state.boss
@@ -2112,7 +2117,7 @@ local function draw_hud(inp)
         local bx = (w - bw) * 0.5
         ui.panel(bx - 18, 70, bw + 36, 58, 0.68, 0.04, 0.015, 0.035)
         ui.rect(bx - 18, 70, bw + 36, 2, 1.0, 0.34, 0.62, 0.9)
-        ui.text_center(75, 0.98, b.phase == 2 and "ECLIPSE SHOGUN  ·  PHASE II" or "ECLIPSE SHOGUN",
+        ui.text_center(75, 0.98, b.phase == 2 and tr("hud.boss_p2") or tr("hud.boss"),
                        b.phase == 2 and 1.0 or 0.95, b.phase == 2 and 0.5 or 0.78, b.phase == 2 and 0.72 or 0.62, 1.0)
         ui.bar(bx, 100, bw, 14, b.hp / b.max_hp, 1.0, 0.34, 0.56, 0.10, 0.05, 0.09)
         if b.state == "windup" then
@@ -2125,18 +2130,18 @@ local function draw_hud(inp)
     local sp_y = 60
     ui.panel(w - 300, sp_y, 276, 102, 0.58, 0.02, 0.028, 0.06)
     ui.rect(w - 300, sp_y, 276, 2, 1.0, 0.78, 0.35, 0.85)
-    ui.text_right(w - 40, sp_y + 8, 0.78, "SCORE", 0.66, 0.78, 0.9, 1.0)
+    ui.text_right(w - 40, sp_y + 8, 0.78, tr("hud.score"), 0.66, 0.78, 0.9, 1.0)
     ui.text_right(w - 40, sp_y + 28, 1.55, string.format("%06d", state.score or 0), 0.98, 0.95, 0.82, 1.0)
     if state.combo > 1 then
         local rank = combo_rank(state.combo)
         local ccol = state.combo >= 14 and GOLD_COL or (state.combo >= 7 and { 1.0, 0.72, 0.45 } or { 0.72, 0.92, 1.0 })
         local pulse = 1.0 + 0.05 * math.sin(vtime * 12.0)
-        ui.text_right(w - 100, sp_y + 56, 1.05 * pulse, string.format("COMBO x%d", state.combo), ccol[1], ccol[2], ccol[3], 1.0)
+        ui.text_right(w - 100, sp_y + 56, 1.05 * pulse, tf("hud.combo", state.combo), ccol[1], ccol[2], ccol[3], 1.0)
         ui.text_right(w - 40, sp_y + 54, 1.48, rank, ccol[1], ccol[2], ccol[3], 0.95)
         local cf = mathx.clamp(state.combo_timer / 2.5, 0.0, 1.0)
         ui.rect(w - 300 + 260 * (1.0 - cf), sp_y + 94, 260 * cf, 4, ccol[1], ccol[2], ccol[3], 0.9)
     else
-        ui.text_right(w - 40, sp_y + 62, 0.82, "CHAIN YOUR CUTS", 0.55, 0.68, 0.8, 0.9)
+        ui.text_right(w - 40, sp_y + 62, 0.82, tr("hud.combo_hint"), 0.55, 0.68, 0.8, 0.9)
     end
 
     -- ---- banner ----
@@ -2158,21 +2163,25 @@ local function draw_hud(inp)
         ui.rect(0, h - 36, w, 36, 0.0, 0.0, 0.02, 0.62)
         ui.rect(0, h - 36, w, 1, 0.30, 0.62, 0.85, 0.55)
         ui.text(24, h - 27, 0.88,
-                "WASD  MOVE    LMB  IAI CHAIN    RMB / F  CYCLONE    SPACE  DASH    B  ECHO STORM",
+                tr("hud.controls"),
                 0.70, 0.82, 0.94, 0.95)
         ui.text_right(w - 24, h - 27, 0.84,
-                      string.format("KILLS %d   MAX CHAIN %d", state.kills or 0, state.max_combo or 0),
+                      tf("hud.footer_stats", state.kills or 0, state.max_combo or 0),
                       0.72, 0.80, 0.90, 0.9)
     end
 
     -- ---- pause overlay ----
     if state.paused and state.mode == "playing" then
         ui.rect(0, 0, w, h, 0.01, 0.012, 0.03, 0.72)
-        ui.center_panel("PAUSED", {
-            "The shrine holds its breath.",
-            "Click the pause button or press ESC / P to resume.",
-            "WASD move  ·  LMB slash  ·  RMB cyclone  ·  SPACE dash  ·  B echo storm",
+        ui.center_panel(tr("pause.title"), {
+            tr("pause.line1"),
+            tr("pause.line2"),
+            tr("pause.line3"),
         }, { w = 640, h = 220 })
+        local pwbx, pwby = (w - 640) * 0.5, (h - 220) * 0.5
+        if not state.is_web then
+            i18n.draw_toggle_button(pwbx + (640 - 140) * 0.5, pwby + 168, 140, 28, { scale = 0.86 })
+        end
     end
 
 
@@ -2187,28 +2196,29 @@ local function draw_hud(inp)
         local ac = win and GOLD_COL or CRIMSON_COL
         ui.rect(bx, by, bw, 3, ac[1], ac[2], ac[3], 0.95 * fade)
         ui.rect(bx, by + bh - 3, bw, 3, ac[1], ac[2], ac[3], 0.5 * fade)
-        ui.text_center(by + 26, 0.76, win and "THE SHRINE FALLS SILENT" or "THE ECHO FADES", ac[1], ac[2], ac[3], fade)
+        ui.text_center(by + 26, 0.76, win and tr("result.win_title") or tr("result.lose_title"), ac[1], ac[2], ac[3], fade)
         if win then
             local rank = state.rank or "C"
             local rcol = rank == "S" and GOLD_COL or (rank == "A" and { 0.62, 0.92, 1.0 } or { 0.82, 0.88, 0.96 })
             ui.text_center(by + 56, 3.6, rank, rcol[1], rcol[2], rcol[3], fade)
-            ui.text_center(by + 152, 0.86, "STYLE RANK  ·  " .. (rank == "S" and "FLAWLESS ECLIPSE" or (rank == "A" and "SHOGUN SLAYER" or (rank == "B" and "STEADY BLADE" or "SURVIVOR"))),
+            local rank_label = rank == "S" and tr("result.rank_s") or (rank == "A" and tr("result.rank_a") or (rank == "B" and tr("result.rank_b") or tr("result.rank_c")))
+            ui.text_center(by + 152, 0.86, tr("result.rank_line", { label = rank_label }),
                            rcol[1], rcol[2], rcol[3], fade)
         else
-            ui.text_center(by + 86, 2.0, "SHOGUN'S VERDICT", 1.0, 0.42, 0.46, fade)
+            ui.text_center(by + 86, 2.0, tr("result.lose_verdict"), 1.0, 0.42, 0.46, fade)
         end
         local p = state.player
         local stats_y = by + (win and 196 or 152)
         local col1, col2 = bx + 60, bx + bw * 0.5 + 10
         local lines1 = {
-            string.format("SCORE      %06d", state.score or 0),
-            string.format("MAX CHAIN  x%d", state.max_combo or 0),
-            string.format("KILLS      %d / %d", state.kills or 0, 19),
+            tf("result.stat_score", state.score or 0),
+            tf("result.stat_combo", state.max_combo or 0),
+            tf("result.stat_kills", state.kills or 0, 19),
         }
         local lines2 = {
-            string.format("TIME       %.1fs", state.game_time or 0.0),
-            string.format("VITAL      %d / %d", math.max(0, math.floor(p.hp)), p.max_hp),
-            string.format("DAMAGE     %d", math.floor(p.damage_taken or 0.0)),
+            tf("result.stat_time", state.game_time or 0.0),
+            tf("result.stat_vital", math.max(0, math.floor(p.hp)), p.max_hp),
+            tf("result.stat_damage", math.floor(p.damage_taken or 0.0)),
         }
         for i = 1, 3 do
             ui.text(col1, stats_y + (i - 1) * 30, 0.88, lines1[i], 0.82, 0.90, 0.98, fade)
@@ -2216,7 +2226,7 @@ local function draw_hud(inp)
         end
         local blink = 0.7 + 0.3 * math.sin(vtime * 5.5)
         if state.end_timer > 0.55 then
-            ui.text_center(by + bh - 50, 0.92, "CLICK  /  SPACE   ·   CHALLENGE THE SHRINE AGAIN",
+            ui.text_center(by + bh - 50, 0.92, tr("result.again"),
                            0.90, 0.94, 1.0, blink * fade)
         end
     end
@@ -2227,10 +2237,10 @@ local function draw_title_canvas()
     if state.is_web then return end
     local w, h = ui.W, ui.H
     ui.rect(0, 0, w, h, 0.01, 0.012, 0.032, 0.30)
-    ui.center_panel("BLADE ECHO", {
-        "A neon shrine arena brawler - ACTION starter kit",
-        "WASD move  ·  LMB iaido chain  ·  RMB cyclone",
-        "SPACE dash  ·  B echo storm  ·  Click / Space to begin",
+    ui.center_panel(tr("title.name"), {
+        tr("title.tagline"),
+        tr("title.line1"),
+        tr("title.line2"),
     }, { w = 640, h = 230 })
 end
 
@@ -2263,6 +2273,7 @@ local function render_world(dt, in_title)
 end
 
 function M.on_init()
+    i18n.setup(locales)
     test.init("action")
     state = {
         autoplay = input.autoplay(),
@@ -2339,7 +2350,7 @@ function M.on_update(dt)
     end
 
     if state.mode == "title" then
-        if not state.autoplay and (input.pressed(inp, input.PRIMARY) or input.pressed(inp, input.JUMP)) then
+        if not state.autoplay and not state.is_web and (input.pressed(inp, input.PRIMARY) or input.pressed(inp, input.JUMP)) then
             start_run()
         end
     end
@@ -2441,6 +2452,11 @@ function M.web_toggle_mute()
     state.muted = not state.muted
     moonlite.set_bus_volume(0, state.muted and 0.0 or 1.0)
     return state.muted
+end
+
+function M.web_set_locale(locale)
+    i18n.set_locale(locale)
+    return i18n.locale()
 end
 
 return M

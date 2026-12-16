@@ -15,13 +15,14 @@
 ## 1. 成品位置
 
 - **可直接游玩的 WASM 包**：`web/fps/dist/`
-  - `index.html`：科幻标题页、四波任务简报、加载页、WebGPU 回退页、锁定鼠标提示，以及暂停/静音/全屏工具条
+  - `index.html`：中英双语科幻标题页、四波任务简报、加载页、WebGPU 回退页、锁定鼠标提示，以及暂停/静音/语言/全屏工具条
   - `forge_audio.js`：零素材 Web Audio 生成式合成器/工业风配乐（112 BPM，D 小调；低音 + 底鼓/军鼓/踩镲 + 琶音 + Boss 强力和弦 + 反应堆低频）+ 脉冲步枪/散射炮/换弹/命中/击破/冲刺/聚焦/过载/Boss 技能等 SFX
-  - `moonlite_starforge.js` / `moonlite_starforge.wasm`：内嵌 Luau 脚本（`scripts/common` + `scripts/kits/fps`）的 MoonLite WebGPU 运行时（约 1.5MB wasm）
+  - `moonlite_starforge.js` / `moonlite_starforge.wasm`：内嵌 Luau 脚本（`scripts/common` + `scripts/kits/fps`）的 MoonLite WebGPU 运行时（约 2.9MB wasm（含内嵌约 1.5MB 中英文字体））
 - **源码**：
   - `../../scripts/kits/fps/main.luau`：玩法状态机、第一人称相机与枪械 view-model、射线射击、敌人 AI、双阶段 Boss、波次、HUD、自动驾驶与 Web 钩子
   - `../../scripts/kits/fps/fx.luau`：池化特效（射线弹道、枪口/命中闪光、冲击/传送八角环），走共享批量 Transform 提交
-  - `main.cpp` / `CMakeLists.txt`：浏览器运行器（导出 `forge_start` / `forge_restart` / `forge_toggle_pause` / `forge_toggle_mute` 给 HTML）
+  - `../../scripts/kits/fps/locales.luau`：zh-CN / en-US 文案表（武器、波次、横幅、HUD、暂停/结算面板），通过 `common/i18n.luau` 注册进引擎
+  - `main.cpp` / `CMakeLists.txt`：浏览器运行器（导出 `forge_start` / `forge_restart` / `forge_toggle_pause` / `forge_toggle_mute` / `forge_set_locale` 给 HTML）
   - `index.html` / `forge_audio.js`：浏览器外壳与生成式音频
   - `build_wasm.sh`：一键 WASM 构建脚本
   - `smoke_probe.cjs`：Playwright + Chromium(WebGPU/Vulkan) 自动冒烟脚本（截图落在 `screenshots/`）
@@ -39,6 +40,7 @@ python3 -m http.server 8795 --directory web/fps/dist
 - 点击 **DEPLOY TO THE FORGE** 后，再点击一次画面即可锁定鼠标指针（释放后再点一次重新锁定）；按 `Esc` 会释放指针并暂停游戏。
 - 无头逻辑检查：`node web/fps/dist/moonlite_starforge.js`（运行内嵌 Luau autoplay 并输出 `[selftest] PASS fps ...`）。
 - 自动演示/截图：在 URL 后加 `?autoplay=1`（`http://127.0.0.1:8795/index.html?autoplay=1`），自动驾驶会打完四波含 Boss。
+- 语言切换：点击标题页右上角按钮、游戏内工具条的 **中文 / EN** 按钮或按 `L` 键即可即时切换简体中文 / English；选择会存入 `localStorage` 并通过 `forge_set_locale` 通知引擎，HTML 外壳、锁定提示与 Luau 画布 HUD（武器、波次、横幅、暂停/结算面板）同步刷新。URL 加 `?lang=zh-CN` 或 `?lang=en-US` 可指定启动语言。
 
 ## 3. 操作与玩法
 
@@ -52,6 +54,7 @@ python3 -m http.server 8795 --directory web/fps/dist
 | 切换武器 | `1` 脉冲步枪 / `2` 散射炮 |
 | 过载爆发 | `B`（OVERDRIVE 槽满时）—— 8 秒内伤害 +50%、射速 1.72 倍、移速提升 |
 | 暂停 / 静音 | `Tab` 或 `Esc` / `M` |
+| 切换语言（中文 / EN） | `L`、标题页右上角或工具条 **中文 / EN** 按钮 |
 | 结算后重开 | `R`、`Space` 或点击 |
 
 核心机制：

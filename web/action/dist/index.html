@@ -5,6 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
   <link rel="icon" href="data:," />
   <title>BLADE ECHO · 刃影回响 — MoonLite Engine</title>
+  <script>
+    (function () {
+      var q = null;
+      try { q = new URLSearchParams(location.search).get('lang'); } catch (e) {}
+      var saved = null;
+      try { saved = localStorage.getItem('moonlite.lang'); } catch (e) {}
+      var raw = q || saved || (navigator.language || 'en-US');
+      var lang = String(raw).toLowerCase().indexOf('zh') === 0 ? 'zh-CN' : 'en-US';
+      window.__mlLocale = lang;
+      document.documentElement.lang = lang;
+    })();
+  </script>
   <style>
     :root {
       --ink: #04060e;
@@ -238,8 +250,9 @@
       opacity: 0; pointer-events: none; transition: opacity 0.35s ease;
     }
     #util-bar.visible { opacity: 1; pointer-events: auto; }
+    #util-bar.visible button { pointer-events: auto; }
     #util-bar button {
-      pointer-events: auto; cursor: pointer; width: 2.45cqw; height: 2.45cqw; border-radius: 50%;
+      pointer-events: none; cursor: pointer; width: 2.45cqw; height: 2.45cqw; border-radius: 50%;
       border: 1px solid rgba(178, 204, 235, 0.26); background: rgba(8, 12, 24, 0.62); color: #dbe7f4;
       display: grid; place-items: center; backdrop-filter: blur(8px);
       transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
@@ -247,6 +260,21 @@
     #util-bar button:hover { background: rgba(32, 48, 78, 0.84); border-color: rgba(255, 212, 142, 0.55); transform: translateY(-1px); }
     #util-bar button.off { color: #7d8da4; border-color: rgba(140, 160, 190, 0.2); }
     #util-bar svg { width: 1.02cqw; height: 1.02cqw; display: block; }
+
+    /* ---------- Language switch ---------- */
+    #title .lang-chip {
+      position: absolute; right: 2.4cqw; top: 2.8cqh; z-index: 40; pointer-events: auto; cursor: pointer;
+      min-width: 3.0cqw; height: 2.0cqw; padding: 0 0.7cqw; border-radius: 99px;
+      border: 1px solid rgba(166, 194, 228, 0.34); background: rgba(7, 11, 22, 0.68); color: #f1e2c4;
+      font-family: var(--mono); font-size: 0.58cqw; letter-spacing: 0.1em; line-height: 1;
+      display: inline-flex; align-items: center; justify-content: center;
+      backdrop-filter: blur(8px); transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+    }
+    #title .lang-chip:hover { background: rgba(32, 48, 78, 0.86); border-color: rgba(255, 212, 142, 0.6); transform: translateY(-1px); }
+    #util-bar button.btn-lang {
+      width: auto; min-width: 2.45cqw; padding: 0 0.55cqw; border-radius: 99px;
+      font-family: var(--mono); font-size: 0.56cqw; letter-spacing: 0.06em; line-height: 1;
+    }
 
     /* small screens */
     @media (max-width: 760px) {
@@ -265,17 +293,17 @@
       <!-- Loading screen -->
       <div id="loading">
         <div class="load-emblem"><div class="load-diamond"></div></div>
-        <div class="load-title">SUMMONING THE SHRINE</div>
+        <div class="load-title" data-en="SUMMONING THE SHRINE" data-zh="唤醒神社中">SUMMONING THE SHRINE</div>
         <div class="load-sub">WEBGPU · LUAU · MOONLITE ENGINE</div>
         <div class="load-bar"><span></span></div>
       </div>
 
       <!-- Fatal error fallback -->
       <div id="fatal">
-        <div class="fatal-badge">RENDERER OFFLINE</div>
-        <div class="fatal-title">WEBGPU REQUIRED</div>
-        <div class="fatal-msg" id="fatal-msg">This build needs a WebGPU-capable browser.</div>
-        <div class="fatal-hint">Try Chrome / Edge 113+ or Chromium with <code>--enable-unsafe-webgpu</code> on a desktop GPU.</div>
+        <div class="fatal-badge" data-en="RENDERER OFFLINE" data-zh="渲染器离线">RENDERER OFFLINE</div>
+        <div class="fatal-title" data-en="WEBGPU REQUIRED" data-zh="需要 WebGPU">WEBGPU REQUIRED</div>
+        <div class="fatal-msg" id="fatal-msg" data-en="This build needs a WebGPU-capable browser." data-zh="此版本需要支持 WebGPU 的浏览器。">This build needs a WebGPU-capable browser.</div>
+        <div class="fatal-hint" data-en-html="Try Chrome / Edge 113+ or Chromium with <code>--enable-unsafe-webgpu</code> on a desktop GPU." data-zh-html="请使用 Chrome / Edge 113+，或在桌面显卡上以 <code>--enable-unsafe-webgpu</code> 启动 Chromium。">Try Chrome / Edge 113+ or Chromium with <code>--enable-unsafe-webgpu</code> on a desktop GPU.</div>
       </div>
 
       <!-- Title overlay -->
@@ -286,86 +314,87 @@
             <span class="gem"></span>
             <span>MOONLITE ENGINE</span>
             <span class="sep"></span>
-            <span class="thin">ACTION STARTER KIT</span>
+            <span class="thin" data-en="ACTION STARTER KIT" data-zh="动作类 STARTER KIT">ACTION STARTER KIT</span>
           </div>
           <div class="logo-row">
             <div class="logo">BLADE ECHO</div>
             <div class="seal">刃影回响</div>
           </div>
-          <div class="logo-sub"><span class="line"></span>SHOGUN'S SHRINE · 刃之神社<span class="line" style="transform:scaleX(-1)"></span></div>
-          <div class="tagline">
-            霓虹刃舞于月蚀神社之上。三段居合连斩、旋风重击、闪避无敌帧与「完美闪避」慢镜，
-            在回响槽蓄满时释放「回响风暴」——击破四波敌人，与双阶段「蚀月将军」决一死战。
+          <div class="logo-sub"><span class="line"></span><span data-en="SHOGUN'S SHRINE" data-zh="刃之神社">SHOGUN'S SHRINE · 刃之神社</span><span class="line" style="transform:scaleX(-1)"></span></div>
+          <div class="tagline" data-en="A neon blade dance above an eclipsed shrine. Three-hit iaido chain, cyclone heavy strike, dash i-frames and Perfect Dodge slow-mo — unleash Echo Storm at full gauge, cut through four waves and face the two-phase Eclipse Shogun." data-zh="霓虹刃舞于月蚀神社之上。三段居合连斩、旋风重击、闪避无敌帧与「完美闪避」慢镜，在回响槽蓄满时释放「回响风暴」——击破四波敌人，与双阶段「蚀月将军」决一死战。">
+            霓虹刃舞于月蚀神社之上。三段居合连斩、旋风重击、闪避无敌帧与「完美闪避」慢镜，在回响槽蓄满时释放「回响风暴」——击破四波敌人，与双阶段「蚀月将军」决一死战。
           </div>
           <div class="chips">
-            <span class="ice">3-HIT IAI CHAIN</span>
-            <span class="ice">PERFECT DODGE · SLOW-MO</span>
-            <span class="hot">ECHO STORM ULTIMATE</span>
-            <span>2-PHASE BOSS</span>
+            <span class="ice" data-en="3-HIT IAI CHAIN" data-zh="三段居合连斩">3-HIT IAI CHAIN</span>
+            <span class="ice" data-en="PERFECT DODGE · SLOW-MO" data-zh="完美闪避 · 慢镜">PERFECT DODGE · SLOW-MO</span>
+            <span class="hot" data-en="ECHO STORM ULTIMATE" data-zh="回响风暴终极技">ECHO STORM ULTIMATE</span>
+            <span data-en="2-PHASE BOSS" data-zh="双阶段首领">2-PHASE BOSS</span>
           </div>
           <div class="cta-row">
             <button type="button" id="btn-start" class="btn-primary" disabled>
               <span>
-                <span class="btn-main">进入刃之神社</span>
-                <span class="btn-sub">ENTER THE SHRINE</span>
+                <span class="btn-main" data-en="ENTER THE SHRINE" data-zh="进入刃之神社">进入刃之神社</span>
+                <span class="btn-sub" data-en="CLICK TO BEGIN THE DUEL" data-zh="点击开始 · 踏入神社">ENTER THE SHRINE</span>
               </span>
               <span class="btn-arrow">→</span>
             </button>
             <div class="best-box" style="display:flex;flex-direction:column;gap:0.2cqw;">
               <span style="font-family:var(--mono);font-size:0.54cqw;letter-spacing:0.16em;color:rgba(160,188,214,0.78);">PROCEDURAL · LUAU</span>
-              <strong style="font-family:var(--display);font-size:1.12cqw;letter-spacing:0.12em;color:#ffe1a4;text-shadow:0 0 0.9cqw rgba(255,188,86,0.35);">4 WAVES · RANK S</strong>
+              <strong style="font-family:var(--display);font-size:1.12cqw;letter-spacing:0.12em;color:#ffe1a4;text-shadow:0 0 0.9cqw rgba(255,188,86,0.35);" data-en="4 WAVES · RANK S" data-zh="4 波敌人 · S 评级">4 WAVES · RANK S</strong>
             </div>
           </div>
           <div class="status-line">
             <span id="status-dot"></span>
-            <span id="status-text">WebGPU 初始化中 · 正在唤醒神社…</span>
+            <span id="status-text" data-en="Initializing WebGPU · Waking the shrine…" data-zh="WebGPU 初始化中 · 正在唤醒神社…">WebGPU 初始化中 · 正在唤醒神社…</span>
           </div>
           <div class="title-foot">
-            <span><kbd>WASD</kbd>移动</span>
-            <span><kbd>鼠标</kbd>瞄准</span>
-            <span><kbd>左键</kbd>居合连斩</span>
-            <span><kbd>右键 / F</kbd>旋风</span>
-            <span><kbd>SPACE</kbd>闪避</span>
-            <span><kbd>B</kbd>回响风暴</span>
+            <span><kbd>WASD</kbd><span data-en="Move" data-zh="移动">移动</span></span>
+            <span><kbd data-en="MOUSE" data-zh="鼠标">鼠标</kbd><span data-en="Aim" data-zh="瞄准">瞄准</span></span>
+            <span><kbd data-en="LMB" data-zh="左键">左键</kbd><span data-en="Iai Chain" data-zh="居合连斩">居合连斩</span></span>
+            <span><kbd data-en="RMB / F" data-zh="右键 / F">右键 / F</kbd><span data-en="Cyclone" data-zh="旋风">旋风</span></span>
+            <span><kbd>SPACE</kbd><span data-en="Dash" data-zh="闪避">闪避</span></span>
+            <span><kbd>B</kbd><span data-en="Echo Storm" data-zh="回响风暴">回响风暴</span></span>
           </div>
         </div>
 
         <aside class="briefing">
-          <div class="brief-head">SHRINE BRIEFING <span>COMBAT MANUAL</span></div>
+          <div class="brief-head"><b data-en="SHRINE BRIEFING" data-zh="神社简报">SHRINE BRIEFING</b> <span data-en="COMBAT MANUAL" data-zh="战斗手册">COMBAT MANUAL</span></div>
           <ol class="brief-list">
             <li>
               <b>01</b>
-              <div><strong>居合三连</strong><p>左键可按住自动衔接三段斩；第三段范围最大并击退敌人。</p></div>
+              <div><strong data-en="IAI TRIPLE" data-zh="居合三连">居合三连</strong><p data-en="Hold LMB to chain three slashes; the finisher has the widest reach and knocks foes back." data-zh="左键可按住自动衔接三段斩；第三段范围最大并击退敌人。">左键可按住自动衔接三段斩；第三段范围最大并击退敌人。</p></div>
             </li>
             <li>
               <b>02</b>
-              <div><strong>完美闪避</strong><p>在敌人出刀瞬间按 SPACE，触发慢镜、回响 +25 并刷新闪避。</p></div>
+              <div><strong data-en="PERFECT DODGE" data-zh="完美闪避">完美闪避</strong><p data-en="Press SPACE just before an enemy strike lands to trigger slow-mo, +25 Echo and refresh Dash." data-zh="在敌人出刀瞬间按 SPACE，触发慢镜、回响 +25 并刷新闪避。">在敌人出刀瞬间按 SPACE，触发慢镜、回响 +25 并刷新闪避。</p></div>
             </li>
             <li>
               <b>03</b>
-              <div><strong>回响风暴</strong><p>命中与完美闪避积蓄回响，满槽按 B 释放三段全屏月环。</p></div>
+              <div><strong data-en="ECHO STORM" data-zh="回响风暴">回响风暴</strong><p data-en="Hits and Perfect Dodges build Echo; press B at full gauge to unleash three arena-wide moon rings." data-zh="命中与完美闪避积蓄回响，满槽按 B 释放三段全屏月环。">命中与完美闪避积蓄回响，满槽按 B 释放三段全屏月环。</p></div>
             </li>
             <li>
               <b>04</b>
-              <div><strong>蚀月将军</strong><p>击败前三波后迎战 Boss；半血进入二阶段并召唤随从。</p></div>
+              <div><strong data-en="ECLIPSE SHOGUN" data-zh="蚀月将军">蚀月将军</strong><p data-en="Face the boss after three waves; at half health it enters Phase II and summons minions." data-zh="击败前三波后迎战 Boss；半血进入二阶段并召唤随从。">击败前三波后迎战 Boss；半血进入二阶段并召唤随从。</p></div>
             </li>
           </ol>
-          <div class="brief-foot">CLICK / SPACE IN-ARENA TO RESTART · ESC PAUSE</div>
+          <div class="brief-foot" data-en="CLICK / SPACE IN-ARENA TO RESTART · ESC PAUSE" data-zh="场内点击 / 空格重开 · ESC 暂停">CLICK / SPACE IN-ARENA TO RESTART · ESC PAUSE</div>
         </aside>
-        <div class="side-mark">月 蚀 之 刃 · 影 之 回 响</div>
+        <div class="side-mark" data-en="ECLIPSE BLADE · ECHOING SHADOW" data-zh="月 蚀 之 刃 · 影 之 回 响">月 蚀 之 刃 · 影 之 回 响</div>
+        <button type="button" id="btn-lang-title" class="lang-chip" data-en-title="Switch language (L)" data-zh-title="切换语言 (L)" data-en-aria="Switch language" data-zh-aria="切换语言">EN</button>
       </div>
 
       <!-- In-game utility bar -->
       <div id="util-bar">
-        <button type="button" id="btn-pause" title="暂停 (ESC / P)" aria-label="Pause">
+        <button type="button" id="btn-pause" title="暂停 (ESC / P)" aria-label="Pause" data-en-title="Pause (ESC / P)" data-zh-title="暂停 (ESC / P)" data-en-aria="Pause" data-zh-aria="暂停">
           <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
         </button>
-        <button type="button" id="btn-mute" title="静音 (M)" aria-label="Mute">
+        <button type="button" id="btn-mute" title="静音 (M)" aria-label="Mute" data-en-title="Mute (M)" data-zh-title="静音 (M)" data-en-aria="Mute" data-zh-aria="静音">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" stroke="none"/><path id="mute-wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
         </button>
-        <button type="button" id="btn-full" title="全屏" aria-label="Fullscreen">
+        <button type="button" id="btn-full" title="全屏" aria-label="Fullscreen" data-en-title="Fullscreen" data-zh-title="全屏" data-en-aria="Fullscreen" data-zh-aria="全屏">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
         </button>
+        <button type="button" id="btn-lang" class="btn-lang" data-en-title="Switch language (L)" data-zh-title="切换语言 (L)" data-en-aria="Switch language" data-zh-aria="切换语言">EN</button>
       </div>
     </div>
   </div>
@@ -394,23 +423,96 @@
       const statusDot = document.getElementById('status-dot');
       const statusText = document.getElementById('status-text');
       const muteWave = document.getElementById('mute-wave');
+      const btnLang = document.getElementById('btn-lang');
+      const btnLangTitle = document.getElementById('btn-lang-title');
 
       let ready = false;
       let started = false;
       let paused = false;
       let muted = false;
 
-      function setStatus(text, cls) {
-        statusText.textContent = text;
-        statusDot.className = cls || '';
+      const I18N = {
+        'zh-CN': {
+          docTitle: 'BLADE ECHO · 刃影回响 — MoonLite Engine',
+          statusInit: 'WebGPU 初始化中 · 正在唤醒神社…',
+          statusAuto: '自动演示中 · AUTOPLAY',
+          statusReady: '神社已就绪 · 点击开始战斗',
+          statusError: '渲染器未就绪 · WebGPU 不可用',
+          fatalDefault: 'WebGPU 初始化失败。',
+          fatalTimeout: '等待 WebGPU 渲染器超时。',
+          langSwitch: 'EN',
+        },
+        'en-US': {
+          docTitle: 'BLADE ECHO — MoonLite Engine',
+          statusInit: 'Initializing WebGPU · Waking the shrine…',
+          statusAuto: 'AUTOPLAY DEMO',
+          statusReady: 'Shrine ready · Click to begin',
+          statusError: 'Renderer offline · WebGPU unavailable',
+          fatalDefault: 'WebGPU initialization failed.',
+          fatalTimeout: 'Timed out while waiting for the WebGPU renderer.',
+          langSwitch: '中文',
+        },
+      };
+      let lang = window.__mlLocale === 'zh-CN' ? 'zh-CN' : 'en-US';
+      let statusKey = 'statusInit';
+      let statusCls = '';
+
+      function L(key) {
+        return (I18N[lang] && I18N[lang][key]) || I18N['en-US'][key] || key;
+      }
+
+      function applyDom() {
+        document.querySelectorAll('[data-en]').forEach(function (el) {
+          const v = lang === 'zh-CN' ? el.getAttribute('data-zh') : el.getAttribute('data-en');
+          if (v != null) el.textContent = v;
+        });
+        document.querySelectorAll('[data-en-html]').forEach(function (el) {
+          const v = lang === 'zh-CN' ? el.getAttribute('data-zh-html') : el.getAttribute('data-en-html');
+          if (v != null) el.innerHTML = v;
+        });
+        document.querySelectorAll('[data-en-title]').forEach(function (el) {
+          el.title = lang === 'zh-CN' ? el.getAttribute('data-zh-title') : el.getAttribute('data-en-title');
+        });
+        document.querySelectorAll('[data-en-aria]').forEach(function (el) {
+          el.setAttribute('aria-label', lang === 'zh-CN' ? el.getAttribute('data-zh-aria') : el.getAttribute('data-en-aria'));
+        });
+        document.title = L('docTitle');
+        statusText.textContent = L(statusKey);
+        statusDot.className = statusCls;
+        if (btnLang) btnLang.textContent = L('langSwitch');
+        if (btnLangTitle) btnLangTitle.textContent = L('langSwitch');
+      }
+
+      function setLang(next, opts) {
+        lang = String(next).toLowerCase().indexOf('zh') === 0 ? 'zh-CN' : 'en-US';
+        window.__mlLocale = lang;
+        document.documentElement.lang = lang;
+        try { localStorage.setItem('moonlite.lang', lang); } catch (e) {}
+        applyDom();
+        if (!opts || opts.notify !== false) {
+          try {
+            if (typeof Module !== 'undefined' && typeof Module.ccall === 'function') {
+              Module.ccall('blade_set_locale', null, ['string'], [lang]);
+            }
+          } catch (e) { console.warn(e); }
+        }
+      }
+
+      function toggleLang() { setLang(lang === 'zh-CN' ? 'en-US' : 'zh-CN'); }
+
+      function setStatus(key, cls) {
+        statusKey = key || 'statusInit';
+        statusCls = cls || '';
+        statusText.textContent = L(statusKey);
+        statusDot.className = statusCls;
       }
 
       window.__bladeFatal = function (msg) {
         loading.classList.add('hidden');
         title.classList.remove('visible');
-        fatalMsg.textContent = msg || 'WebGPU initialization failed.';
+        fatalMsg.textContent = msg || L('fatalDefault');
         fatal.classList.add('visible');
-        setStatus('渲染器未就绪 · WebGPU 不可用', 'error');
+        setStatus('statusError', 'error');
         console.error('[BladeEcho] fatal:', msg);
       };
 
@@ -427,13 +529,13 @@
           stage.classList.add('playing');
           utilBar.classList.add('visible');
           btnStart.disabled = true;
-          setStatus('自动演示中 · AUTOPLAY', 'ready');
+          setStatus('statusAuto', 'ready');
           canvas.focus();
           return;
         }
         title.classList.add('visible');
         btnStart.disabled = false;
-        setStatus('神社已就绪 · 点击开始战斗', 'ready');
+        setStatus('statusReady', 'ready');
       };
 
       function startGame() {
@@ -499,6 +601,8 @@
       document.getElementById('btn-pause').addEventListener('click', function () { togglePause(); });
       btnMute.addEventListener('click', toggleMute);
       btnFull.addEventListener('click', toggleFullscreen);
+      if (btnLang) btnLang.addEventListener('click', function (e) { e.stopPropagation(); toggleLang(); });
+      if (btnLangTitle) btnLangTitle.addEventListener('click', function (e) { e.stopPropagation(); toggleLang(); });
 
       // Input-driven SFX (the Luau game adds spatial hit/fx tones through the engine mixer).
       canvas.addEventListener('mousedown', function (e) {
@@ -518,6 +622,11 @@
 
       window.addEventListener('keydown', function (e) {
         if (e.repeat) return;
+        if (e.code === 'KeyL') {
+          e.preventDefault();
+          toggleLang();
+          return;
+        }
         if (!started) {
           if ((e.code === 'Enter' || e.code === 'Space') && ready) {
             e.preventDefault();
@@ -538,10 +647,12 @@
         if (document.hidden && started && !paused) togglePause(true);
       });
 
+      applyDom();
+
       // Safety timeout if the wasm never starts the WebGPU frame loop.
       setTimeout(function () {
         if (!ready && !fatal.classList.contains('visible')) {
-          window.__bladeFatal('Timed out while waiting for the WebGPU renderer.');
+          window.__bladeFatal(L('fatalTimeout'));
         }
       }, 20000);
     })();

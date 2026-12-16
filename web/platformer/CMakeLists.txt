@@ -75,12 +75,13 @@ add_custom_command(
 add_custom_target(sky_stage_scripts DEPENDS "${WEB_SCRIPT_STAMP}")
 add_dependencies(moonlite_lantern_skyway sky_stage_scripts)
 set_property(TARGET moonlite_lantern_skyway PROPERTY LINK_DEPENDS "${WEB_SCRIPT_STAMP}")
+set_property(TARGET moonlite_lantern_skyway APPEND PROPERTY LINK_DEPENDS "${MOONLITE_ENGINE_DIR}/engine/render/assets/ui_font.ttf")
 
 if(EMSCRIPTEN)
     target_link_options(moonlite_lantern_skyway PRIVATE
         -fwasm-exceptions
         "SHELL:--embed-file ${WEB_PROJECT_DIR}/scripts@/web_project/scripts"
-        "SHELL:-sEXPORTED_FUNCTIONS=_main,_sky_start,_sky_restart,_sky_toggle_pause,_sky_toggle_mute"
+        "SHELL:-sEXPORTED_FUNCTIONS=_main,_sky_start,_sky_restart,_sky_toggle_pause,_sky_toggle_mute,_sky_set_locale"
         "SHELL:-sEXPORTED_RUNTIME_METHODS=ccall"
     )
     add_custom_command(TARGET moonlite_lantern_skyway POST_BUILD

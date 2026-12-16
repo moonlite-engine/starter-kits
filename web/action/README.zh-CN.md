@@ -12,13 +12,14 @@
 ## 1. 成品位置
 
 - **可直接游玩的 WASM 包**：`web/action/dist/`
-  - `index.html`：标题页、操作说明、HUD 外框、暂停/静音/全屏按钮、加载与 WebGPU 回退页
+  - `index.html`：中英双语标题页、操作说明、HUD 外框、暂停/静音/语言/全屏按钮、加载与 WebGPU 回退页
   - `blade_audio.js`：零素材 Web Audio 生成式配乐（太鼓 + 低音 + 筝风拨弦 + 铺底）+ 斩击/重击/闪避/完美闪避/回响风暴等 SFX
-  - `moonlite_blade_echo.js` / `moonlite_blade_echo.wasm`：内嵌 Luau 脚本（`scripts/common` + `scripts/kits/action`）的 MoonLite WebGPU 运行时（约 1.4MB wasm）
+  - `moonlite_blade_echo.js` / `moonlite_blade_echo.wasm`：内嵌 Luau 脚本（`scripts/common` + `scripts/kits/action`）的 MoonLite WebGPU 运行时（约 2.9MB wasm（含内嵌约 1.5MB 中英文字体））
 - **源码**：
   - `../scripts/kits/action/main.luau`：玩法、4 波敌人、2 阶段 Boss、HUD、镜头/后处理
   - `../scripts/kits/action/fx.luau`：池化 VFX（刀光弧、冲击环、突刺光带、冲刺残影、预警边框、伤害飘字）
-  - `main.cpp` / `CMakeLists.txt`：浏览器运行器（导出 `blade_start` / `blade_toggle_pause` / `blade_toggle_mute` 等 C 钩子给 HTML）
+  - `../scripts/kits/action/locales.luau`：zh-CN / en-US 文案表，通过 `common/i18n.luau` 注册进引擎
+  - `main.cpp` / `CMakeLists.txt`：浏览器运行器（导出 `blade_start` / `blade_toggle_pause` / `blade_toggle_mute` / `blade_set_locale` 等 C 钩子给 HTML）
   - `index.html` / `blade_audio.js`：浏览器外壳与生成式音频
   - `build_wasm.sh`：WASM 构建脚本
   - `smoke_probe.cjs`：Playwright + Chromium(WebGPU/Vulkan) 自动冒烟脚本（截图落在 `screenshots/`）
@@ -35,6 +36,7 @@ python3 -m http.server 8792 --directory web/action/dist
 - 无 WebGPU 时页面会显示友好提示（`#fatal`）。
 - 想在无头环境直接验证逻辑：`node web/action/dist/moonlite_blade_echo.js`（会运行内嵌 Luau autoplay，输出 `[selftest] PASS action ...`）。
 - 调试/自动演示：在 URL 后加 `?autoplay=1`（如 `http://127.0.0.1:8792/index.html?autoplay=1`），游戏会自动用 autopilot 通关并用于截图/冒烟。
+- 语言切换：点击标题页右上角按钮、游戏内工具条的 **中文 / EN** 按钮或按 `L` 键即可即时切换简体中文 / English；选择会存入 `localStorage` 并通过 `blade_set_locale` 通知引擎，HTML 外壳与 Luau 画布 HUD（波次、横幅、暂停/结算面板）同步刷新。URL 加 `?lang=zh-CN` 或 `?lang=en-US` 可指定启动语言。
 
 ## 3. 操作与玩法
 
@@ -47,6 +49,7 @@ python3 -m http.server 8792 --directory web/action/dist
 | 闪避（无敌帧） | `Space` |
 | 回响风暴 | `B`（回响槽满 100 时；三段全屏月环） |
 | 暂停 / 静音 / 全屏 | `ESC` 或 `P` / `M` / 右上角按钮 |
+| 切换语言（中文 / EN） | `L`、标题页右上角或工具条 **中文 / EN** 按钮 |
 
 核心机制：
 

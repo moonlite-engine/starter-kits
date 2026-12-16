@@ -5,6 +5,8 @@ English | [简体中文](README.zh-CN.md)
 **19 pure-Luau gameplay starter kits** built for MoonLite Engine, following the game-type table in [`design/game-types.md`](../design/game-types.md).
 Each kit is a runnable, readable, hackable mini-game: all gameplay logic lives in pure Luau under `scripts/kits/<kit>/` (entry `main.luau`, plus optional helper modules such as `fx.luau` / `levels.luau`), with zero gameplay C/C++ code; all 3D visuals are procedurally generated through the engine's generic `moonlite.*` bindings (unit cubes + PBR materials + UI + particles/lights/procedural SFX), with no external art or audio assets. The polished browser builds in `web/<kit>/` only add a thin WASM runner and HTML/WebAudio shell.
 
+The three polished browser showcases below (and the engine localization subsystem) are fully **bilingual (简体中文 / English)**: switch at runtime with the title-screen chip, the in-game utility-bar language button or the `L` key; each showcase keeps its strings in `scripts/kits/<kit>/locales.luau` and draws Chinese/English canvas text with the engine UI font.
+
 Every kit provides:
 - A clear core gameplay loop with interactive controls;
 - `--dev-flag autoplay=1` headless auto-completion (for regression testing, printing `[selftest] PASS <kit> ...`);
@@ -16,6 +18,8 @@ Every kit provides:
 ## Showcases · WebGPU / WASM
 
 Three starter-kits have been polished into full browser-playable showcases. Each lives in its own folder under [`web/`](web/README.md) (with a thin runner, HTML/WebAudio shell, WASM build script, committed `dist/` bundle, Playwright smoke test and screenshots); see the [web showcase index](web/README.md) ([简体中文](web/README.zh-CN.md)).
+
+All three showcase builds support live **中文 / English** switching (title-screen chip, utility-bar language button, or `L`); append `?lang=zh-CN` or `?lang=en-US` to force the boot language.
 
 ### BLADE ECHO · Action starter-kit
 
@@ -62,11 +66,12 @@ starter-kits/
 │   │   ├── mathx.luau            # clamp/lerp/damp/2D-3D distance/facing quaternion/shuffle
 │   │   ├── gfx.luau              # Cube entities, deferred scaling, batched per-frame Transform submit, lights/particles/camera
 │   │   ├── ui.luau               # Immediate-mode UI: panels/centered text/progress bars/buttons/word wrap/history panel
+│   │   ├── i18n.luau              # Engine-backed localization helpers (tr/format/toggle/pause button)
 │   │   └── test.luau             # Headless selftest logging and watchdog
 │   └── kits/
-│       ├── action/                   # ACT — BLADE ECHO (main.luau + fx.luau)
-│       ├── platformer/               # Platformer — LANTERN SKYWAY (main.luau + fx.luau + levels.luau)
-│       ├── fps/                      # FPS — STARFORGE PROTOCOL (main.luau + fx.luau)
+│       ├── action/                   # ACT — BLADE ECHO (main.luau + fx.luau + locales.luau)
+│       ├── platformer/               # Platformer — LANTERN SKYWAY (main.luau + fx.luau + levels.luau + locales.luau)
+│       ├── fps/                      # FPS — STARFORGE PROTOCOL (main.luau + fx.luau + locales.luau)
 │       └── <16 single-file kits>/    # tps fighting rpg arpg puzzle visual_novel rts tbs moba sim ccg metroidvania roguelike soulslike sandbox battle_royale
 └── tools/
     ├── run_kit.sh                # Launch a single kit through moonlite_app_runner
@@ -219,7 +224,7 @@ Both the Web and SDL3 hosts map the same key set to `moonlite.input()`, and all 
 
 ### `ui.luau`
 - `begin(inp)` reads viewport pixels and normalized mouse/click edges; `rect/panel/text/text_shadow/text_width/text_center/text_right/paragraph/wrap/bar/button/header/hint/center_panel`.
-- The built-in font atlas is ASCII (CJK is available when using a system TTF or `--ui-font`); therefore all HUD text is in English to avoid `?` when no font resources are present.
+- Canvas text uses the engine UI font: native builds pick a system CJK font when present and WASM builds load the embedded multilingual Noto Sans CJK SC subset (`/moonlite/ui_font.ttf`); `ui.text_width` delegates to `moonlite.measure_text` for accurate UTF-8/CJK centering. The three showcase kits use `common/i18n.luau` + `locales.luau` for live 中文/EN switching; the other 16 kits keep English HUD strings.
 
 ### `test.luau`
 - `init(name)`, `log`, `pass/fail/check`, `watchdog(seconds)`. The success marker format is `[selftest] PASS <kit> <details>`, aggregated by `tools/test_all.sh`.
@@ -240,6 +245,11 @@ While building the starter kits, the following enhancements were made to `moonli
    - The PreRender phase of `MoonLiteEngine::tick` now updates `camera_.aspect = width / height` from the host viewport. Previously `camera_.aspect` was fixed at 16:9, stretching non-16:9 windows/canvases horizontally.
 3. **Note on scaling deferred-created entities**
    - `moonlite.set_scale` still requires the entity to already have a Transform; the starter-kit shared layer's `gfx.update()` retries with `pcall` to handle deferred Transforms (no changes to the ECS command model needed).
+4. **Multilingual localization subsystem + CJK WASM font**
+   - Added `engine/localization` (`Localization`: BCP-47 normalization, locale registry, per-locale string catalogs, base-language/fallback resolution, revision counter) and wired it into `MoonLiteEngine` (`EngineConfig::default_locale`, overridable via `--dev-flag locale=<tag>` / `lang=<tag>`).
+   - New Luau bindings: `moonlite.register_locale`, `moonlite.load_catalog`, `moonlite.set_locale`, `moonlite.get_locale`, `moonlite.locales`, `moonlite.tr`, plus `moonlite.measure_text` (real-font UTF-8/CJK-aware text width, now used by `ui.text_width`).
+   - WASM builds embed a ~1.5 MB Noto Sans CJK SC Medium subset (`engine/render/assets/ui_font.ttf`: ASCII + full GB2312 Hanzi + kit glyphs) at `/moonlite/ui_font.ttf` with dynamic glyph rasterization into a 1024×1024 atlas. Web mouse/touch input now ignores events originating outside `#canvas`, so HTML buttons (language/pause/mute) never leak into gameplay input.
+   - The three showcases share `scripts/common/i18n.luau` + `kits/<kit>/locales.luau` and switch languages live via `L`, the title-screen chip, the utility-bar button or `?lang=`, updating both the HTML shell and Luau canvas HUD.
 
 ---
 
@@ -260,6 +270,6 @@ While building the starter kits, the following enhancements were made to `moonli
 
 - **Data-driven**: `WAVES` / `CARDS` / `ROOMS` / `RECIPES` / `BUILD_ORDER` / `LOOT_TABLE` etc. are all grouped at the top of each kit; tweak numbers before expanding systems.
 - **Art upgrade**: everything is currently procedural cubes + emissive materials; replace `gfx.box` with custom meshes or scenes/prefabs (`moonlite.load_scene` / `moonlite.instantiate_prefab`).
-- **UI**: `ui.luau` is a replaceable immediate-mode layer; for a Chinese UI, load a CJK TTF at host startup with `--ui-font` (or embed a font asset), then switch the HUD strings to Chinese.
+- **UI / Localization**: `ui.luau` is a replaceable immediate-mode layer; follow the showcase kits (`scripts/common/i18n.luau` + `locales.luau` + `moonlite.load_catalog` / `moonlite.set_locale`) to add instant bilingual HUD text to any other kit.
 - **Networking**: `relay_arena_luau` / the engine's `moonlite.net_*` bindings can combine with `moba`, `battle_royale`, `fighting`, etc. for state sync.
 - **Physics**: collisions are currently mostly analytic Luau geometry (AABB/circle/ray intersection), which suits starter-kit readability; when real rigid bodies are needed, wire in `moonlite.add_rigidbody`, `poll_collisions`, `raycast_batch`.

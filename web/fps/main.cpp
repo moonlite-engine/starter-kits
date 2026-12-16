@@ -87,6 +87,17 @@ EMSCRIPTEN_KEEPALIVE void forge_toggle_mute() {
 #endif
 }
 
+// Updates the engine's active locale; Luau redraws every localized label on the next frame.
+EMSCRIPTEN_KEEPALIVE void forge_set_locale(const char* locale) {
+#if defined(__EMSCRIPTEN__)
+    if (g_app && g_app->engine && locale) {
+        (void)g_app->engine->localization().set_locale(locale);
+    }
+#else
+    (void)locale;
+#endif
+}
+
 } // extern "C"
 
 int main(int argc, char** argv) {
@@ -121,6 +132,14 @@ int main(int argc, char** argv) {
         });
         cfg.dev_flags = {{"web", "1"}};
         if (autoplay) cfg.dev_flags.emplace_back("autoplay", "1");
+        const int want_zh = EM_ASM_INT({
+            try {
+                var l = (typeof window !== 'undefined' && window.__mlLocale) ? String(window.__mlLocale) : String();
+                if (!l && typeof navigator !== 'undefined' && navigator.language) l = navigator.language;
+                return l.toLowerCase().indexOf('zh') === 0 ? 1 : 0;
+            } catch (e) { return 0; }
+        });
+        cfg.default_locale = want_zh ? "zh-CN" : "en-US";
         app->engine = std::make_unique<MoonLiteEngine>(app->host, cfg);
         if (!app->engine->initialize()) {
             std::fprintf(stderr, "[Starforge] Engine initialization failed\n");

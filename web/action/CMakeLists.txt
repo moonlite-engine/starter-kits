@@ -75,12 +75,13 @@ add_custom_command(
 add_custom_target(blade_stage_scripts DEPENDS "${WEB_SCRIPT_STAMP}")
 add_dependencies(moonlite_blade_echo blade_stage_scripts)
 set_property(TARGET moonlite_blade_echo PROPERTY LINK_DEPENDS "${WEB_SCRIPT_STAMP}")
+set_property(TARGET moonlite_blade_echo APPEND PROPERTY LINK_DEPENDS "${MOONLITE_ENGINE_DIR}/engine/render/assets/ui_font.ttf")
 
 if(EMSCRIPTEN)
     target_link_options(moonlite_blade_echo PRIVATE
         -fwasm-exceptions
         "SHELL:--embed-file ${WEB_PROJECT_DIR}/scripts@/web_project/scripts"
-        "SHELL:-sEXPORTED_FUNCTIONS=_main,_blade_start,_blade_restart,_blade_toggle_pause,_blade_toggle_mute"
+        "SHELL:-sEXPORTED_FUNCTIONS=_main,_blade_start,_blade_restart,_blade_toggle_pause,_blade_toggle_mute,_blade_set_locale"
         "SHELL:-sEXPORTED_RUNTIME_METHODS=ccall"
     )
     add_custom_command(TARGET moonlite_blade_echo POST_BUILD

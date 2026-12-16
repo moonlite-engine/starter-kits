@@ -5,6 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
   <link rel="icon" href="data:," />
   <title>LANTERN SKYWAY · 灯月天阶 — MoonLite Engine</title>
+  <script>
+    (function () {
+      var q = null;
+      try { q = new URLSearchParams(location.search).get('lang'); } catch (e) {}
+      var saved = null;
+      try { saved = localStorage.getItem('moonlite.lang'); } catch (e) {}
+      var raw = q || saved || (navigator.language || 'en-US');
+      var lang = String(raw).toLowerCase().indexOf('zh') === 0 ? 'zh-CN' : 'en-US';
+      window.__mlLocale = lang;
+      document.documentElement.lang = lang;
+    })();
+  </script>
   <style>
     :root {
       --ink: #080a1c;
@@ -233,8 +245,9 @@
       opacity: 0; pointer-events: none; transition: opacity 0.35s ease;
     }
     #util-bar.visible { opacity: 1; pointer-events: auto; }
+    #util-bar.visible button { pointer-events: auto; }
     #util-bar button {
-      pointer-events: auto; cursor: pointer; width: 2.4cqw; height: 2.4cqw; border-radius: 50%;
+      pointer-events: none; cursor: pointer; width: 2.4cqw; height: 2.4cqw; border-radius: 50%;
       border: 1px solid rgba(232, 204, 172, 0.28); background: rgba(10, 10, 28, 0.64); color: #f4ead9;
       display: grid; place-items: center; backdrop-filter: blur(8px);
       transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
@@ -242,6 +255,21 @@
     #util-bar button:hover { background: rgba(52, 36, 68, 0.86); border-color: rgba(255, 214, 150, 0.6); transform: translateY(-1px); }
     #util-bar button.off { color: #8b87a6; border-color: rgba(160, 154, 190, 0.22); }
     #util-bar svg { width: 1.0cqw; height: 1.0cqw; display: block; }
+
+    /* ---------- Language switch ---------- */
+    #title .lang-chip {
+      position: absolute; right: 2.4cqw; top: 2.8cqh; z-index: 40; pointer-events: auto; cursor: pointer;
+      min-width: 3.0cqw; height: 2.0cqw; padding: 0 0.7cqw; border-radius: 99px;
+      border: 1px solid rgba(232, 204, 172, 0.36); background: rgba(10, 10, 28, 0.68); color: #f6ead8;
+      font-family: var(--mono); font-size: 0.58cqw; letter-spacing: 0.1em; line-height: 1;
+      display: inline-flex; align-items: center; justify-content: center;
+      backdrop-filter: blur(8px); transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+    }
+    #title .lang-chip:hover { background: rgba(52, 36, 68, 0.86); border-color: rgba(255, 214, 150, 0.65); transform: translateY(-1px); }
+    #util-bar button.btn-lang {
+      width: auto; min-width: 2.4cqw; padding: 0 0.55cqw; border-radius: 99px;
+      font-family: var(--mono); font-size: 0.56cqw; letter-spacing: 0.06em; line-height: 1;
+    }
 
     @media (max-width: 760px) {
       .briefing, .side-mark { display: none; }
@@ -259,17 +287,17 @@
       <!-- Loading screen -->
       <div id="loading">
         <div class="load-emblem"><div class="load-lantern"></div></div>
-        <div class="load-title">LIGHTING THE LANTERNS</div>
+        <div class="load-title" data-en="LIGHTING THE LANTERNS" data-zh="点亮灯笼中">LIGHTING THE LANTERNS</div>
         <div class="load-sub">WEBGPU · LUAU · MOONLITE ENGINE</div>
         <div class="load-bar"><span></span></div>
       </div>
 
       <!-- Fatal fallback -->
       <div id="fatal">
-        <div class="fatal-badge">RENDERER OFFLINE</div>
-        <div class="fatal-title">WEBGPU REQUIRED</div>
-        <div class="fatal-msg" id="fatal-msg">This skyway needs a WebGPU-capable browser.</div>
-        <div class="fatal-hint">Try Chrome / Edge 113+ or Chromium with <code>--enable-unsafe-webgpu</code> on a desktop GPU.</div>
+        <div class="fatal-badge" data-en="RENDERER OFFLINE" data-zh="渲染器离线">RENDERER OFFLINE</div>
+        <div class="fatal-title" data-en="WEBGPU REQUIRED" data-zh="需要 WebGPU">WEBGPU REQUIRED</div>
+        <div class="fatal-msg" id="fatal-msg" data-en="This skyway needs a WebGPU-capable browser." data-zh="此天阶需要支持 WebGPU 的浏览器。">This skyway needs a WebGPU-capable browser.</div>
+        <div class="fatal-hint" data-en-html="Try Chrome / Edge 113+ or Chromium with <code>--enable-unsafe-webgpu</code> on a desktop GPU." data-zh-html="请使用 Chrome / Edge 113+，或在桌面显卡上以 <code>--enable-unsafe-webgpu</code> 启动 Chromium。">Try Chrome / Edge 113+ or Chromium with <code>--enable-unsafe-webgpu</code> on a desktop GPU.</div>
       </div>
 
       <!-- Title overlay -->
@@ -281,80 +309,81 @@
             <span class="gem"></span>
             <span>MOONLITE ENGINE</span>
             <span class="sep"></span>
-            <span class="thin">PLATFORMER STARTER KIT</span>
+            <span class="thin" data-en="PLATFORMER STARTER KIT" data-zh="平台跳跃 STARTER KIT">PLATFORMER STARTER KIT</span>
           </div>
           <div class="logo-row">
             <div class="logo">LANTERN SKYWAY</div>
             <div class="seal">灯月天阶</div>
           </div>
-          <div class="logo-sub"><span class="line"></span>DUSK ROAD · JADE GARDEN · MOONFALL SPIRE<span class="line" style="transform:scaleX(-1)"></span></div>
-          <div class="tagline">
-            提灯的狐影跃过暮色檐脊。二段跳、纸鸢滑翔与残影冲刺，点亮灯笼、收集八枚星辉碎片，
-            在三重天阶尽头推开月门。
+          <div class="logo-sub"><span class="line"></span><span data-en="DUSK ROAD · JADE GARDEN · MOONFALL SPIRE" data-zh="暮色长道 · 翠玉庭园 · 坠月尖塔">DUSK ROAD · JADE GARDEN · MOONFALL SPIRE</span><span class="line" style="transform:scaleX(-1)"></span></div>
+          <div class="tagline" data-en="A lantern fox leaps across twilight eaves. Double jump, paper-kite glide and afterimage dash — light the lanterns, gather eight starlight shards and push open the Moon Gate at the summit of three skyways." data-zh="提灯的狐影跃过暮色檐脊。二段跳、纸鸢滑翔与残影冲刺，点亮灯笼、收集八枚星辉碎片，在三重天阶尽头推开月门。">
+            提灯的狐影跃过暮色檐脊。二段跳、纸鸢滑翔与残影冲刺，点亮灯笼、收集八枚星辉碎片，在三重天阶尽头推开月门。
           </div>
           <div class="chips">
-            <span class="jade">DOUBLE JUMP + KITE GLIDE</span>
-            <span class="hot">AIR DASH · BANISH WISPS</span>
-            <span class="coral">BOUNCE PETALS & FERRIES</span>
-            <span>3 STAGES · 24 SHARDS</span>
+            <span class="jade" data-en="DOUBLE JUMP + KITE GLIDE" data-zh="二段跳 + 纸鸢滑翔">DOUBLE JUMP + KITE GLIDE</span>
+            <span class="hot" data-en="AIR DASH · BANISH WISPS" data-zh="空中冲刺 · 净化幽影">AIR DASH · BANISH WISPS</span>
+            <span class="coral" data-en="BOUNCE PETALS &amp; FERRIES" data-zh="花瓣弹台 &amp; 渡船">BOUNCE PETALS &amp; FERRIES</span>
+            <span data-en="3 STAGES · 24 SHARDS" data-zh="3 关卡 · 24 枚星辉">3 STAGES · 24 SHARDS</span>
           </div>
           <div class="cta-row">
             <button type="button" id="btn-start" class="btn-primary" disabled>
               <span>
-                <span class="btn-main">BEGIN THE ASCENT</span>
-                <span class="btn-sub">CLICK TO LIGHT THE FIRST LANTERN</span>
+                <span class="btn-main" data-en="BEGIN THE ASCENT" data-zh="开始攀登">BEGIN THE ASCENT</span>
+                <span class="btn-sub" data-en="CLICK TO LIGHT THE FIRST LANTERN" data-zh="点击点亮第一盏灯笼">CLICK TO LIGHT THE FIRST LANTERN</span>
               </span>
               <span class="btn-arrow">&#8594;</span>
             </button>
           </div>
-          <div class="status-line"><span id="status-dot"></span><span id="status-text">正在点亮灯笼 · WARMING UP THE SKYWAY</span></div>
+          <div class="status-line"><span id="status-dot"></span><span id="status-text" data-en="Warming up the skyway…" data-zh="正在点亮灯笼 · 天阶预热中…">正在点亮灯笼 · WARMING UP THE SKYWAY</span></div>
           <div class="title-foot">
-            <span><kbd>A</kbd><kbd>D</kbd> MOVE</span>
-            <span><kbd>SPACE</kbd> JUMP x2 / HOLD GLIDE</span>
-            <span><kbd>SHIFT</kbd> DASH</span>
-            <span><kbd>R</kbd> RETURN TO LANTERN</span>
+            <span><kbd>A</kbd><kbd>D</kbd><span data-en="Move" data-zh="移动">移动</span></span>
+            <span><kbd>SPACE</kbd><span data-en="Jump x2 / Hold Glide" data-zh="跳跃 x2 / 长按滑翔">跳跃 x2 / 长按滑翔</span></span>
+            <span><kbd>SHIFT</kbd><span data-en="Dash" data-zh="冲刺">冲刺</span></span>
+            <span><kbd>R</kbd><span data-en="Return to Lantern" data-zh="返回灯笼">返回灯笼</span></span>
           </div>
         </div>
 
         <div class="briefing">
-          <div class="brief-head">SKYWAY BRIEFING <span>ROUTE 01</span></div>
+          <div class="brief-head"><b data-en="SKYWAY BRIEFING" data-zh="天阶简报">SKYWAY BRIEFING</b> <span data-en="ROUTE 01" data-zh="路线 01">ROUTE 01</span></div>
           <ul class="brief-list">
             <li>
               <b>01</b>
-              <div><strong>TWILIGHT CAUSEWAY · 暮色长堤</strong>
-                <p>A gentle climb over lantern ferries, spike beds and a wisp-lit gap.</p></div>
+              <div><strong data-en="TWILIGHT CAUSEWAY · DUSK ROAD" data-zh="暮色长堤">TWILIGHT CAUSEWAY · 暮色长堤</strong>
+                <p data-en="A gentle climb over lantern ferries, spike beds and a wisp-lit gap." data-zh="乘着灯笼渡台缓缓攀升，越过尖刺与幽影微光的裂谷。">A gentle climb over lantern ferries, spike beds and a wisp-lit gap.</p></div>
             </li>
             <li>
               <b>02</b>
-              <div><strong>LANTERN CANOPY · 灯林树冠</strong>
-                <p>Bounce petals launch skyward; vertical lifts and jade canopies hide eight shards.</p></div>
+              <div><strong data-en="LANTERN CANOPY · JADE GARDEN" data-zh="灯林树冠">LANTERN CANOPY · 灯林树冠</strong>
+                <p data-en="Bounce petals launch skyward; vertical lifts and jade canopies hide eight shards." data-zh="花瓣弹台将你弹向高空；升降台与翠玉树冠间藏着八枚星辉碎片。">Bounce petals launch skyward; vertical lifts and jade canopies hide eight shards.</p></div>
             </li>
             <li>
               <b>03</b>
-              <div><strong>MOONFALL SPIRE · 坠月尖塔</strong>
-                <p>High ferries, windy kites and the final climb to the moon gate.</p></div>
+              <div><strong data-en="MOONFALL SPIRE · THE LAST EAVE" data-zh="坠月尖塔">MOONFALL SPIRE · 坠月尖塔</strong>
+                <p data-en="High ferries, windy kites and the final climb to the moon gate." data-zh="高处的渡台、乘风纸鸢，以及通往月门的最后一段攀登。">High ferries, windy kites and the final climb to the moon gate.</p></div>
             </li>
           </ul>
-          <div class="brief-foot">3 STAGES · 8 SHARDS EACH · NO GAME OVER</div>
+          <div class="brief-foot" data-en="3 STAGES · 8 SHARDS EACH · NO GAME OVER" data-zh="3 个关卡 · 每关 8 枚星辉 · 永不 Game Over">3 STAGES · 8 SHARDS EACH · NO GAME OVER</div>
         </div>
-        <div class="side-mark">灯月天阶 · LANTERN SKYWAY</div>
+        <div class="side-mark" data-en="LANTERN SKYWAY" data-zh="灯 月 天 阶">灯 月 天 阶</div>
+        <button type="button" id="btn-lang-title" class="lang-chip" data-en-title="Switch language (L)" data-zh-title="切换语言 (L)" data-en-aria="Switch language" data-zh-aria="切换语言">EN</button>
       </div>
 
       <!-- In-game utility bar -->
       <div id="util-bar">
-        <button type="button" id="btn-pause" title="Pause / Resume (Esc / P)" aria-label="Pause">
+        <button type="button" id="btn-pause" title="Pause / Resume (Esc / P)" aria-label="Pause" data-en-title="Pause / Resume (Esc / P)" data-zh-title="暂停 / 继续 (Esc / P)" data-en-aria="Pause" data-zh-aria="暂停">
           <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
         </button>
-        <button type="button" id="btn-mute" title="Mute / Unmute (M)" aria-label="Mute">
+        <button type="button" id="btn-mute" title="Mute / Unmute (M)" aria-label="Mute" data-en-title="Mute / Unmute (M)" data-zh-title="静音 / 取消静音 (M)" data-en-aria="Mute" data-zh-aria="静音">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M4 9h3l4-3.5v13L7 15H4z"/><path class="mute-wave" d="M15 9.2c1.5 1.4 1.5 4.2 0 5.6"/><path class="mute-wave" d="M17.8 6.6c3 2.8 3 8 0 10.8"/>
           </svg>
         </button>
-        <button type="button" id="btn-full" title="Fullscreen" aria-label="Fullscreen">
+        <button type="button" id="btn-full" title="Fullscreen" aria-label="Fullscreen" data-en-title="Fullscreen" data-zh-title="全屏" data-en-aria="Fullscreen" data-zh-aria="全屏">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>
           </svg>
         </button>
+        <button type="button" id="btn-lang" class="btn-lang" data-en-title="Switch language (L)" data-zh-title="切换语言 (L)" data-en-aria="Switch language" data-zh-aria="切换语言">EN</button>
       </div>
     </div>
   </div>
@@ -404,6 +433,8 @@
       const btnMute = document.getElementById('btn-mute');
       const btnFull = document.getElementById('btn-full');
       const utilBar = document.getElementById('util-bar');
+      const btnLang = document.getElementById('btn-lang');
+      const btnLangTitle = document.getElementById('btn-lang-title');
 
       let ready = false;
       let started = false;
@@ -413,9 +444,80 @@
       window.__skyGameState = gameState;
       window.__skyUiState = function () { return { started: started, paused: paused, muted: muted }; };
 
-      function setStatus(text, cls) {
-        statusText.textContent = text;
-        statusDot.className = cls || '';
+      const I18N = {
+        'zh-CN': {
+          docTitle: 'LANTERN SKYWAY · 灯月天阶 — MoonLite Engine',
+          statusInit: '正在点亮灯笼 · 天阶预热中…',
+          statusAuto: '自动演示中 · AUTOPLAY',
+          statusReady: '天阶已就绪 · 点击开始攀登',
+          statusError: '渲染器未就绪 · WebGPU 不可用',
+          fatalDefault: 'WebGPU 初始化失败。',
+          fatalTimeout: '等待 WebGPU 渲染器超时。',
+          langSwitch: 'EN',
+        },
+        'en-US': {
+          docTitle: 'LANTERN SKYWAY — MoonLite Engine',
+          statusInit: 'Warming up the skyway…',
+          statusAuto: 'AUTOPLAY DEMO',
+          statusReady: 'Skyway ready · Click to begin',
+          statusError: 'Renderer offline · WebGPU unavailable',
+          fatalDefault: 'WebGPU initialization failed.',
+          fatalTimeout: 'Timed out while waiting for the WebGPU renderer.',
+          langSwitch: '中文',
+        },
+      };
+      let lang = window.__mlLocale === 'zh-CN' ? 'zh-CN' : 'en-US';
+      let statusKey = 'statusInit';
+      let statusCls = '';
+
+      function L(key) {
+        return (I18N[lang] && I18N[lang][key]) || I18N['en-US'][key] || key;
+      }
+
+      function applyDom() {
+        document.querySelectorAll('[data-en]').forEach(function (el) {
+          const v = lang === 'zh-CN' ? el.getAttribute('data-zh') : el.getAttribute('data-en');
+          if (v != null) el.textContent = v;
+        });
+        document.querySelectorAll('[data-en-html]').forEach(function (el) {
+          const v = lang === 'zh-CN' ? el.getAttribute('data-zh-html') : el.getAttribute('data-en-html');
+          if (v != null) el.innerHTML = v;
+        });
+        document.querySelectorAll('[data-en-title]').forEach(function (el) {
+          el.title = lang === 'zh-CN' ? el.getAttribute('data-zh-title') : el.getAttribute('data-en-title');
+        });
+        document.querySelectorAll('[data-en-aria]').forEach(function (el) {
+          el.setAttribute('aria-label', lang === 'zh-CN' ? el.getAttribute('data-zh-aria') : el.getAttribute('data-en-aria'));
+        });
+        document.title = L('docTitle');
+        statusText.textContent = L(statusKey);
+        statusDot.className = statusCls;
+        if (btnLang) btnLang.textContent = L('langSwitch');
+        if (btnLangTitle) btnLangTitle.textContent = L('langSwitch');
+      }
+
+      function setLang(next, opts) {
+        lang = String(next).toLowerCase().indexOf('zh') === 0 ? 'zh-CN' : 'en-US';
+        window.__mlLocale = lang;
+        document.documentElement.lang = lang;
+        try { localStorage.setItem('moonlite.lang', lang); } catch (e) {}
+        applyDom();
+        if (!opts || opts.notify !== false) {
+          try {
+            if (typeof Module !== 'undefined' && typeof Module.ccall === 'function') {
+              Module.ccall('sky_set_locale', null, ['string'], [lang]);
+            }
+          } catch (e) { console.warn(e); }
+        }
+      }
+
+      function toggleLang() { setLang(lang === 'zh-CN' ? 'en-US' : 'zh-CN'); }
+
+      function setStatus(key, cls) {
+        statusKey = key || 'statusInit';
+        statusCls = cls || '';
+        statusText.textContent = L(statusKey);
+        statusDot.className = statusCls;
       }
 
       function applyAudioPause(p) {
@@ -436,9 +538,9 @@
       window.__skyFatal = function (msg) {
         loading.classList.add('hidden');
         title.classList.remove('visible');
-        fatalMsg.textContent = msg || 'WebGPU initialization failed.';
+        fatalMsg.textContent = msg || L('fatalDefault');
         fatal.classList.add('visible');
-        setStatus('渲染器未就绪 · WebGPU 不可用', 'error');
+        setStatus('statusError', 'error');
         console.error('[LanternSkyway] fatal:', msg);
       };
 
@@ -470,14 +572,14 @@
           stage.classList.add('playing');
           utilBar.classList.add('visible');
           btnStart.disabled = true;
-          setStatus('自动演示中 · AUTOPLAY', 'ready');
+          setStatus('statusAuto', 'ready');
           if (window.SkyAudio) window.SkyAudio.setPhase('playing');
           canvas.focus();
           return;
         }
         title.classList.add('visible');
         btnStart.disabled = false;
-        setStatus('天阶已就绪 · 点击开始攀登', 'ready');
+        setStatus('statusReady', 'ready');
       };
 
       function startGame() {
@@ -538,10 +640,17 @@
       btnPause.addEventListener('click', function () { togglePause(); });
       btnMute.addEventListener('click', toggleMute);
       btnFull.addEventListener('click', toggleFullscreen);
+      if (btnLang) btnLang.addEventListener('click', function (e) { e.stopPropagation(); toggleLang(); });
+      if (btnLangTitle) btnLangTitle.addEventListener('click', function (e) { e.stopPropagation(); toggleLang(); });
       stage.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
       window.addEventListener('keydown', function (e) {
         if (e.repeat) return;
+        if (e.code === 'KeyL') {
+          e.preventDefault();
+          toggleLang();
+          return;
+        }
         if (!started) {
           if ((e.code === 'Enter' || e.code === 'Space') && ready) {
             e.preventDefault();
@@ -568,10 +677,12 @@
         if (document.hidden && started && gameState.mode === 'playing' && !paused) togglePause(true);
       });
 
+      applyDom();
+
       // Safety timeout if the wasm never starts the WebGPU frame loop.
       setTimeout(function () {
         if (!ready && !fatal.classList.contains('visible')) {
-          window.__skyFatal('Timed out while waiting for the WebGPU renderer.');
+          window.__skyFatal(L('fatalTimeout'));
         }
       }, 20000);
     })();

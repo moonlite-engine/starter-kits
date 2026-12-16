@@ -16,14 +16,15 @@ English | [简体中文](README.zh-CN.md)
 ## 1. Deliverables
 
 - **Ready-to-play WASM bundle**: `web/platformer/dist/`
-  - `index.html`: animated paper-lantern title screen, three-stage route briefing, loading screen, WebGPU fallback page, in-game pause / mute / fullscreen utility bar
+  - `index.html`: bilingual animated paper-lantern title screen, three-stage route briefing, loading screen, WebGPU fallback page, in-game pause / mute / language / fullscreen utility bar
   - `sky_audio.js`: asset-free Web Audio generative soundtrack (84 BPM pentatonic pads, guzheng-style plucks, bamboo flute answers, frame drums, wind bed and lantern chimes) plus SFX for jump, double jump, dash, bounce pad, shards, checkpoints, wisp banish, hurt, respawn, stage clear and victory
-  - `moonlite_lantern_skyway.js` / `moonlite_lantern_skyway.wasm`: MoonLite WebGPU runtime with embedded Luau scripts (`scripts/common` + `scripts/kits/platformer`), roughly 1.4 MB wasm
+  - `moonlite_lantern_skyway.js` / `moonlite_lantern_skyway.wasm`: MoonLite WebGPU runtime with embedded Luau scripts (`scripts/common` + `scripts/kits/platformer`), roughly 2.9 MB wasm (includes the embedded ~1.5 MB CJK UI font)
 - **Source files**:
   - `../../scripts/kits/platformer/main.luau`: movement/physics, camera, rendering, HUD, overlays, autopilot and web hooks
   - `../../scripts/kits/platformer/fx.luau`: pooled side-view VFX (sparks, expanding rings, dash afterimages, floating popups)
   - `../../scripts/kits/platformer/levels.luau`: data-driven definitions for all three stages (platforms, movers, pads, spikes, shards, wisps, checkpoints, goals, themes)
-  - `main.cpp` / `CMakeLists.txt`: browser runner (exports `sky_start` / `sky_restart` / `sky_toggle_pause` / `sky_toggle_mute` to the HTML shell)
+  - `../../scripts/kits/platformer/locales.luau`: zh-CN / en-US string catalogs (HUD, stage titles, pause/clear/victory cards) registered through `common/i18n.luau`
+  - `main.cpp` / `CMakeLists.txt`: browser runner (exports `sky_start` / `sky_restart` / `sky_toggle_pause` / `sky_toggle_mute` / `sky_set_locale` to the HTML shell)
   - `index.html` / `sky_audio.js`: browser shell and generative audio
   - `build_wasm.sh`: WASM build script
   - `smoke_probe.cjs`: Playwright + Chromium (WebGPU/Vulkan) automated smoke test (writes screenshots to `screenshots/`)
@@ -40,6 +41,7 @@ python3 -m http.server 8793 --directory web/platformer/dist
 - Without WebGPU the page shows a friendly fallback message (`#fatal`).
 - Headless logic check: `node web/platformer/dist/moonlite_lantern_skyway.js` runs the embedded Luau autoplay and prints `[selftest] PASS platformer ...`.
 - Debug / auto-demo mode: append `?autoplay=1` to the URL (e.g. `http://127.0.0.1:8793/index.html?autoplay=1`); the autopilot plays through all three stages and is used for screenshots and smoke tests.
+- Language: switch 简体中文 / English with the title-screen chip (top-right), the in-game utility-bar **中文 / EN** button, or the `L` key. The choice is stored in `localStorage` and sent to the engine via `sky_set_locale`, so the HTML shell and Luau canvas HUD (stage titles, popups, pause/clear/victory cards) switch live. Append `?lang=zh-CN` or `?lang=en-US` to choose at boot.
 
 ## 3. Controls & Gameplay
 
@@ -51,6 +53,7 @@ python3 -m http.server 8793 --directory web/platformer/dist
 | Dash | `Shift`, `F`, `Q` or right/left click (i-frames, one air dash that refills on landing, banishes shadow wisps) |
 | Return to last lantern | `R` |
 | Pause / Mute / Fullscreen | `Esc` or `P` / `M` / top-right buttons |
+| Switch language (中文 / EN) | `L`, title-screen chip or top-right **中文 / EN** button |
 | Confirm clear / victory | `Space` or click |
 
 Core mechanics:

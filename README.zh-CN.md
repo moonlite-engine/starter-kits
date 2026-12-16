@@ -1,6 +1,10 @@
 # MoonLite Engine Starter Kits
 
-[English](README.md) | 简体中文按照 [`design/game-types.md`](../design/game-types.md) 中的游戏类型表，为 MoonLite Engine 制作的 **19 个纯 Luau gameplay starter-kit**。每个 kit 都是一个可直接运行、可读、可改的迷你游戏：玩法逻辑全部由 `scripts/kits/<kit>/` 下的纯 Luau 实现（入口 `main.luau`，可按需加同目录辅助模块如 `fx.luau` / `levels.luau`），不含任何玩法 C/C++ 代码；3D 画面全部由引擎的通用 `moonlite.*` 绑定程序化生成（单位立方体 + PBR 材质 + UI + 粒子/灯光/程序化音效），不依赖外部美术或音频资产。`web/<kit>/` 下的浏览器精修版只额外添加轻量 WASM 运行器与 HTML/WebAudio 外壳。所有 kit 都提供：
+[English](README.md) | 简体中文
+
+按照 [`design/game-types.md`](../design/game-types.md) 中的游戏类型表，为 MoonLite Engine 制作的 **19 个纯 Luau gameplay starter-kit**。每个 kit 都是一个可直接运行、可读、可改的迷你游戏：玩法逻辑全部由 `scripts/kits/<kit>/` 下的纯 Luau 实现（入口 `main.luau`，可按需加同目录辅助模块如 `fx.luau` / `levels.luau`），不含任何玩法 C/C++ 代码；3D 画面全部由引擎的通用 `moonlite.*` 绑定程序化生成（单位立方体 + PBR 材质 + UI + 粒子/灯光/程序化音效），不依赖外部美术或音频资产。`web/<kit>/` 下的浏览器精修版只额外添加轻量 WASM 运行器与 HTML/WebAudio 外壳。
+
+下方三个精修浏览器展示版（以及引擎本地化子系统）均支持**中英文即时切换**：用标题页右上角按钮、游戏内工具条语言按钮或 `L` 键即可切换；每个展示版在 `scripts/kits/<kit>/locales.luau` 维护中英文案，并用引擎 UI 字体渲染中文/英文画布文本。所有 kit 都提供：
 - 清晰的核心玩法循环（Core Loop）与可交互操作；
 - `--dev-flag autoplay=1` 无头自动通关（用于回归测试，输出 `[selftest] PASS <kit> ...`）；
 - 3D 场景、HUD、受击/拾取反馈与程序化音效；
@@ -11,6 +15,8 @@
 ## 精修展示 · WebGPU / WASM
 
 已有三个 starter-kit 精修为完整浏览器展示版，各自收入 [`web/`](web/README.zh-CN.md) 下独立目录（含轻量运行器、HTML/WebAudio 外壳、WASM 构建脚本、已提交的 `dist/` 包、Playwright 冒烟与截图）；总览见 [Web 展示索引](web/README.zh-CN.md)（[English](web/README.md)）。
+
+三个展示版均支持运行时**中英文即时切换**（标题页按钮、工具条语言按钮或 `L` 键）；URL 加 `?lang=zh-CN` 或 `?lang=en-US` 可指定启动语言。
 
 ### BLADE ECHO · 刃影回响（Action starter-kit）
 
@@ -57,11 +63,12 @@ starter-kits/
 │   │   ├── mathx.luau            # clamp/lerp/damp/2D-3D 距离/朝向四元数/洗牌
 │   │   ├── gfx.luau              # 立方体实体、延迟缩放、每帧批量 Transform 提交、灯光/粒子/相机
 │   │   ├── ui.luau               # 即时模式 UI：面板/文字居中/进度条/按钮/自动换行/历史面板
+│   │   ├── i18n.luau              # 引擎本地化封装（tr/format/toggle/暂停界面切换按钮）
 │   │   └── test.luau             # 无头自测日志与 watchdog
 │   └── kits/
-│       ├── action/                   # ACT — BLADE ECHO（main.luau + fx.luau）
-│       ├── platformer/               # Platformer — LANTERN SKYWAY（main.luau + fx.luau + levels.luau）
-│       ├── fps/                      # FPS — STARFORGE PROTOCOL（main.luau + fx.luau）
+│       ├── action/                   # ACT — BLADE ECHO（main.luau + fx.luau + locales.luau）
+│       ├── platformer/               # Platformer — LANTERN SKYWAY（main.luau + fx.luau + levels.luau + locales.luau）
+│       ├── fps/                      # FPS — STARFORGE PROTOCOL（main.luau + fx.luau + locales.luau）
 │       └── <其余 16 个单文件 kit>/   # tps fighting rpg arpg puzzle visual_novel rts tbs moba sim ccg metroidvania roguelike soulslike sandbox battle_royale
 └── tools/
     ├── run_kit.sh                # 通过 moonlite_app_runner 启动单个 kit
@@ -214,7 +221,7 @@ Web 与 SDL3 宿主都把同一套按键映射到 `moonlite.input()`，所有 st
 
 ### `ui.luau`
 - `begin(inp)` 读取 viewport 像素与归一化鼠标/点击边沿；`rect/panel/text/text_shadow/text_width/text_center/text_right/paragraph/wrap/bar/button/header/hint/center_panel`。
-- 内置字体图集为 ASCII（使用系统 TTF 或 `--ui-font` 时可显示中文）；因此所有 HUD 文字使用英文，避免无字体资源时出现 `?`。
+- 画布文字使用引擎 UI 字体：native 构建优先加载系统中文字体，WASM 构建加载内嵌的 Noto Sans CJK SC 多语言子集（`/moonlite/ui_font.ttf`）；`ui.text_width` 委托 `moonlite.measure_text`，按真实字体宽度正确居中中英文。三个展示版通过 `common/i18n.luau` + `locales.luau` 支持中英文即时切换，其余 16 个 kit 保持英文 HUD。
 
 ### `test.luau`
 - `init(name)`、`log`、`pass/fail/check`、`watchdog(seconds)`。成功标记格式为 `[selftest] PASS <kit> <详情>`，供 `tools/test_all.sh` 汇总。
@@ -233,6 +240,11 @@ Web 与 SDL3 宿主都把同一套按键映射到 `moonlite.input()`，所有 st
    - `MoonLiteEngine::tick` 的 PreRender 阶段现在根据宿主 viewport 更新 `camera_.aspect = width / height`。此前 `camera_.aspect` 固定为 16:9，非 16:9 窗口/画布会横向拉伸。
 3. **关于延迟创建实体缩放的说明**
    - `moonlite.set_scale` 仍要求实体已有 Transform；starter-kit 共享层 `gfx.update()` 用 `pcall` 重试来处理 deferred Transform（无需改动 ECS 命令模型）。
+4. **多语言本地化子系统 + WASM 中文字体**
+   - 新增 `engine/localization`（`Localization`：BCP-47 规范化、语言注册表、按语言分组的字符串目录、基础语言/回退解析与修订号），接入 `MoonLiteEngine`（`EngineConfig::default_locale`，可用 `--dev-flag locale=<tag>` / `lang=<tag>` 覆盖）。
+   - 新增 Luau 绑定：`moonlite.register_locale`、`moonlite.load_catalog`、`moonlite.set_locale`、`moonlite.get_locale`、`moonlite.locales`、`moonlite.tr`，以及按真实字体做 UTF-8/CJK 感知测量的 `moonlite.measure_text`（`ui.text_width` 已改用它）。
+   - WASM 构建通过 `/moonlite/ui_font.ttf` 内置约 1.5MB 的 Noto Sans CJK SC Medium 子集（`engine/render/assets/ui_font.ttf`：ASCII + 完整 GB2312 汉字 + 各 kit 用字），缺字按需栅格化进 1024×1024 图集。Web 鼠标/触摸输入会忽略 `#canvas` 之外的事件，HTML 语言/暂停/静音等按钮不再误触游戏操作。
+   - 三个展示版共享 `scripts/common/i18n.luau` + `kits/<kit>/locales.luau`，支持 `L` 键、标题页按钮、工具条按钮或 `?lang=` 即时切换，HTML 外壳与 Luau 画布 HUD 同步刷新。
 
 ---
 
@@ -253,6 +265,6 @@ Web 与 SDL3 宿主都把同一套按键映射到 `moonlite.input()`，所有 st
 
 - **数据驱动**：`WAVES` / `CARDS` / `ROOMS` / `RECIPES` / `BUILD_ORDER` / `LOOT_TABLE` 等均集中在各 kit 顶部，先改数值再扩系统。
 - **美术升级**：当前全部为程序化立方体 + 发光材质；可把 `gfx.box` 替换为自定义 mesh 或场景/预制体（`moonlite.load_scene` / `moonlite.instantiate_prefab`）。
-- **UI**：`ui.luau` 是可替换的即时模式层；需要中文界面时可在宿主启动时用 `--ui-font` 加载 CJK TTF（或嵌入字体资源），再把 HUD 文案换成中文。
+- **UI / 本地化**：`ui.luau` 是可替换的即时模式层；可按精修展示版的写法（`scripts/common/i18n.luau` + `locales.luau` + `moonlite.load_catalog` / `moonlite.set_locale`）为其余 kit 加上即时中英文 HUD。
 - **联机**：`relay_arena_luau`/引擎的 `moonlite.net_*` 绑定可与 `moba`、`battle_royale`、`fighting` 等结合做状态同步。
 - **物理**：目前碰撞主要是 Luau 解析几何（AABB/圆/射线求交），适合 starter-kit 的可读性；需要真实刚体时可接入 `moonlite.add_rigidbody`、`poll_collisions`、`raycast_batch`。

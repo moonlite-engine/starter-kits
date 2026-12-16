@@ -5,6 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
   <link rel="icon" href="data:," />
   <title>STARFORGE PROTOCOL · 星炉协议 — MoonLite Engine</title>
+  <script>
+    (function () {
+      var q = null;
+      try { q = new URLSearchParams(location.search).get('lang'); } catch (e) {}
+      var saved = null;
+      try { saved = localStorage.getItem('moonlite.lang'); } catch (e) {}
+      var raw = q || saved || (navigator.language || 'en-US');
+      var lang = String(raw).toLowerCase().indexOf('zh') === 0 ? 'zh-CN' : 'en-US';
+      window.__mlLocale = lang;
+      document.documentElement.lang = lang;
+    })();
+  </script>
   <style>
     :root {
       --void: #05070f;
@@ -253,8 +265,9 @@
       opacity: 0; pointer-events: none; transition: opacity 0.35s ease;
     }
     #util-bar.visible { opacity: 1; pointer-events: auto; }
+    #util-bar.visible button { pointer-events: auto; }
     #util-bar button {
-      pointer-events: auto; cursor: pointer; width: 2.3cqw; height: 2.3cqw; border-radius: 0.3cqw;
+      pointer-events: none; cursor: pointer; width: 2.3cqw; height: 2.3cqw; border-radius: 0.3cqw;
       border: 1px solid rgba(140, 200, 232, 0.32); background: rgba(6, 12, 26, 0.66); color: #e8f6ff;
       display: grid; place-items: center; backdrop-filter: blur(8px);
       transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
@@ -262,6 +275,21 @@
     #util-bar button:hover { background: rgba(24, 44, 76, 0.86); border-color: rgba(111, 230, 255, 0.65); transform: translateY(-1px); }
     #util-bar button.off { color: #6f86a8; border-color: rgba(130, 155, 190, 0.22); }
     #util-bar svg { width: 0.95cqw; height: 0.95cqw; display: block; }
+
+    /* ---------- Language switch ---------- */
+    #title .lang-chip {
+      position: absolute; right: 2.4cqw; top: 2.8cqh; z-index: 40; pointer-events: auto; cursor: pointer;
+      min-width: 3.0cqw; height: 2.0cqw; padding: 0 0.7cqw; border-radius: 99px;
+      border: 1px solid rgba(140, 200, 232, 0.36); background: rgba(6, 12, 26, 0.7); color: #d9f3ff;
+      font-family: var(--mono); font-size: 0.58cqw; letter-spacing: 0.1em; line-height: 1;
+      display: inline-flex; align-items: center; justify-content: center;
+      backdrop-filter: blur(8px); transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+    }
+    #title .lang-chip:hover { background: rgba(24, 44, 76, 0.88); border-color: rgba(111, 230, 255, 0.7); transform: translateY(-1px); }
+    #util-bar button.btn-lang {
+      width: auto; min-width: 2.3cqw; padding: 0 0.5cqw; border-radius: 99px;
+      font-family: var(--mono); font-size: 0.54cqw; letter-spacing: 0.06em; line-height: 1;
+    }
 
     /* ---------- Pointer-lock hint ---------- */
     #pointer-hint {
@@ -294,17 +322,17 @@
       <!-- Loading screen -->
       <div id="loading">
         <div class="load-emblem"><div class="load-core"></div></div>
-        <div class="load-title">STOKING THE REACTOR</div>
+        <div class="load-title" data-en="STOKING THE REACTOR" data-zh="点燃反应堆中">STOKING THE REACTOR</div>
         <div class="load-sub">WEBGPU · LUAU · MOONLITE ENGINE</div>
         <div class="load-bar"><span></span></div>
       </div>
 
       <!-- Fatal fallback -->
       <div id="fatal">
-        <div class="fatal-badge">RENDERER OFFLINE</div>
-        <div class="fatal-title">WEBGPU REQUIRED</div>
-        <div class="fatal-msg" id="fatal-msg">This forge needs a WebGPU-capable browser.</div>
-        <div class="fatal-hint">Try Chrome / Edge 113+ or Chromium with <code>--enable-unsafe-webgpu</code> on a desktop GPU.</div>
+        <div class="fatal-badge" data-en="RENDERER OFFLINE" data-zh="渲染器离线">RENDERER OFFLINE</div>
+        <div class="fatal-title" data-en="WEBGPU REQUIRED" data-zh="需要 WebGPU">WEBGPU REQUIRED</div>
+        <div class="fatal-msg" id="fatal-msg" data-en="This forge needs a WebGPU-capable browser." data-zh="此熔炉需要支持 WebGPU 的浏览器。">This forge needs a WebGPU-capable browser.</div>
+        <div class="fatal-hint" data-en-html="Try Chrome / Edge 113+ or Chromium with <code>--enable-unsafe-webgpu</code> on a desktop GPU." data-zh-html="请使用 Chrome / Edge 113+，或在桌面显卡上以 <code>--enable-unsafe-webgpu</code> 启动 Chromium。">Try Chrome / Edge 113+ or Chromium with <code>--enable-unsafe-webgpu</code> on a desktop GPU.</div>
       </div>
 
       <!-- Title overlay -->
@@ -316,91 +344,92 @@
             <span class="gem"></span>
             <span>MOONLITE ENGINE</span>
             <span class="sep"></span>
-            <span class="thin">FIRST-PERSON SHOOTER STARTER KIT</span>
+            <span class="thin" data-en="FIRST-PERSON SHOOTER STARTER KIT" data-zh="第一人称射击 STARTER KIT">FIRST-PERSON SHOOTER STARTER KIT</span>
           </div>
           <div class="logo-row">
             <div class="logo">STARFORGE</div>
             <div class="seal">星炉协议</div>
           </div>
-          <div class="logo-sub"><span class="line"></span>P R O T O C O L<span class="line" style="transform:scaleX(-1)"></span></div>
-          <div class="tagline">
-            环星熔炉平台之上，零号守卫 WARDEN-OS 突破封锁。手持脉冲步枪与散射炮迎击四波机械军团：
-            右键聚焦慢镜、冲刺穿过弹幕、过载爆发，在半血展开的红色核心前击破守卫，净化炉心。
+          <div class="logo-sub"><span class="line"></span><span data-en="P R O T O C O L" data-zh="星 炉 协 议">P R O T O C O L</span><span class="line" style="transform:scaleX(-1)"></span></div>
+          <div class="tagline" data-en="Above a ringed planet, WARDEN-OS breaks containment on the orbital forge. Take up the pulse rifle and scatter cannon against four mechanical waves: Focus bullet-time, dash through bullet hell, trigger Overdrive and shatter the red core exposed at half health to purify the forge." data-zh="环星熔炉平台之上，零号守卫 WARDEN-OS 突破封锁。手持脉冲步枪与散射炮迎击四波机械军团：右键聚焦慢镜、冲刺穿过弹幕、过载爆发，在半血展开的红色核心前击破守卫，净化炉心。">
+            环星熔炉平台之上，零号守卫 WARDEN-OS 突破封锁。手持脉冲步枪与散射炮迎击四波机械军团：右键聚焦慢镜、冲刺穿过弹幕、过载爆发，在半血展开的红色核心前击破守卫，净化炉心。
           </div>
           <div class="chips">
-            <span class="cyan">DUAL WEAPONS · 1 / 2</span>
-            <span class="amber">FOCUS BULLET-TIME · RMB</span>
-            <span class="red">BOSS WARDEN-OS</span>
-            <span>DASH + OVERDRIVE</span>
+            <span class="cyan" data-en="DUAL WEAPONS · 1 / 2" data-zh="双武器 · 1 / 2">DUAL WEAPONS · 1 / 2</span>
+            <span class="amber" data-en="FOCUS BULLET-TIME · RMB" data-zh="聚焦慢镜 · 右键">FOCUS BULLET-TIME · RMB</span>
+            <span class="red" data-en="BOSS WARDEN-OS" data-zh="首领 零号守卫">BOSS WARDEN-OS</span>
+            <span data-en="DASH + OVERDRIVE" data-zh="冲刺 + 过载">DASH + OVERDRIVE</span>
           </div>
           <div class="cta-row">
             <button type="button" id="btn-start" class="btn-primary" disabled>
               <span>
-                <span class="btn-main">DEPLOY TO THE FORGE</span>
-                <span class="btn-sub">CLICK TO JACK IN · CLICK AGAIN TO LOCK CURSOR</span>
+                <span class="btn-main" data-en="DEPLOY TO THE FORGE" data-zh="部署至熔炉">DEPLOY TO THE FORGE</span>
+                <span class="btn-sub" data-en="CLICK TO JACK IN · CLICK AGAIN TO LOCK CURSOR" data-zh="点击接入 · 再次点击锁定鼠标">CLICK TO JACK IN · CLICK AGAIN TO LOCK CURSOR</span>
               </span>
               <span class="btn-arrow">&#8594;</span>
             </button>
           </div>
-          <div class="status-line"><span id="status-dot"></span><span id="status-text">正在点燃反应堆 · STOKING THE REACTOR</span></div>
+          <div class="status-line"><span id="status-dot"></span><span id="status-text" data-en="Stoking the reactor…" data-zh="正在点燃反应堆 · STOKING THE REACTOR">正在点燃反应堆 · STOKING THE REACTOR</span></div>
           <div class="title-foot">
-            <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> MOVE</span>
-            <span><kbd>MOUSE</kbd> AIM · <kbd>LMB</kbd> FIRE</span>
-            <span><kbd>RMB</kbd> FOCUS</span>
-            <span><kbd>SPACE</kbd> DASH</span>
-            <span><kbd>E</kbd> RELOAD</span>
-            <span><kbd>1</kbd><kbd>2</kbd> WEAPONS</span>
-            <span><kbd>B</kbd> OVERDRIVE</span>
+            <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span data-en="Move" data-zh="移动">移动</span></span>
+            <span><kbd data-en="MOUSE" data-zh="鼠标">鼠标</kbd><span data-en="Aim" data-zh="瞄准">瞄准</span> · <kbd data-en="LMB" data-zh="左键">左键</kbd><span data-en="Fire" data-zh="射击">射击</span></span>
+            <span><kbd data-en="RMB" data-zh="右键">右键</kbd><span data-en="Focus" data-zh="聚焦">聚焦</span></span>
+            <span><kbd>SPACE</kbd><span data-en="Dash" data-zh="冲刺">冲刺</span></span>
+            <span><kbd>E</kbd><span data-en="Reload" data-zh="换弹">换弹</span></span>
+            <span><kbd>1</kbd><kbd>2</kbd><span data-en="Weapons" data-zh="武器">武器</span></span>
+            <span><kbd>B</kbd><span data-en="Overdrive" data-zh="过载">过载</span></span>
           </div>
         </div>
 
         <div class="briefing">
-          <div class="brief-head">MISSION BRIEFING <span>04 WAVES</span></div>
+          <div class="brief-head"><b data-en="MISSION BRIEFING" data-zh="任务简报">MISSION BRIEFING</b> <span data-en="04 WAVES" data-zh="04 波敌人">04 WAVES</span></div>
           <ul class="brief-list">
             <li>
               <b>01</b>
-              <div><strong>MOTES · 浮游哨兵</strong>
-                <p>环绕点射的侦察蜂群，三发脉冲即可清除，优先点名。</p></div>
+              <div><strong data-en="MOTES · RECON DRONES" data-zh="浮游哨兵">MOTES · 浮游哨兵</strong>
+                <p data-en="Orbiting recon swarm that fires aimed bursts. Three pulse shots clear one — call them out first." data-zh="环绕点射的侦察蜂群，三发脉冲即可清除，优先点名。">环绕点射的侦察蜂群，三发脉冲即可清除，优先点名。</p></div>
             </li>
             <li>
               <b>02</b>
-              <div><strong>PACK HUNTERS · 猎犬编队</strong>
-                <p>近身蓄力扑击。用散射炮迎脸轰击，或冲刺穿过扑击。</p></div>
+              <div><strong data-en="PACK HUNTERS" data-zh="猎犬编队">PACK HUNTERS · 猎犬编队</strong>
+                <p data-en="Close in with a charged lunge. Meet them with the scatter cannon or dash through the pounce." data-zh="近身蓄力扑击。用散射炮迎脸轰击，或冲刺穿过扑击。">近身蓄力扑击。用散射炮迎脸轰击，或冲刺穿过扑击。</p></div>
             </li>
             <li>
               <b>03</b>
-              <div><strong>SENTINEL · 重装哨兵</strong>
-                <p>三连扇形弹幕与厚重装甲，绕掩体推进、对准发光核心。</p></div>
+              <div><strong data-en="SENTINEL" data-zh="重装哨兵">SENTINEL · 重装哨兵</strong>
+                <p data-en="Triple fan barrages and heavy armor. Advance around cover and aim for the glowing core." data-zh="三连扇形弹幕与厚重装甲，绕掩体推进、对准发光核心。">三连扇形弹幕与厚重装甲，绕掩体推进、对准发光核心。</p></div>
             </li>
             <li class="boss">
               <b>04</b>
-              <div><strong>WARDEN-OS · 零号守卫</strong>
-                <p>环形弹幕、螺旋齐射与扫射激光。半血进入 PHASE II，展开红色核心。</p></div>
+              <div><strong data-en="WARDEN-OS" data-zh="零号守卫">WARDEN-OS · 零号守卫</strong>
+                <p data-en="Ring barrages, spiral volleys and sweeping lasers. At half health it enters PHASE II and exposes a red core." data-zh="环形弹幕、螺旋齐射与扫射激光。半血进入 PHASE II，展开红色核心。">环形弹幕、螺旋齐射与扫射激光。半血进入 PHASE II，展开红色核心。</p></div>
             </li>
           </ul>
-          <div class="brief-foot">FOCUS SLOWS HOSTILES · DASH I-FRAMES · HEAL ORBS DROP</div>
+          <div class="brief-foot" data-en="FOCUS SLOWS HOSTILES · DASH I-FRAMES · HEAL ORBS DROP" data-zh="聚焦减缓敌人 · 冲刺具无敌帧 · 拾取治疗球回复">FOCUS SLOWS HOSTILES · DASH I-FRAMES · HEAL ORBS DROP</div>
         </div>
-        <div class="side-mark">星炉协议 · STARFORGE PROTOCOL</div>
+        <div class="side-mark" data-en="STARFORGE PROTOCOL" data-zh="星 炉 协 议">星 炉 协 议</div>
+        <button type="button" id="btn-lang-title" class="lang-chip" data-en-title="Switch language (L)" data-zh-title="切换语言 (L)" data-en-aria="Switch language" data-zh-aria="切换语言">EN</button>
       </div>
 
       <!-- Pointer lock hint -->
-      <div id="pointer-hint"><i></i><span>点击画面锁定鼠标 · CLICK TO LOCK CURSOR</span></div>
+      <div id="pointer-hint"><i></i><span data-en="Click to lock cursor" data-zh="点击画面锁定鼠标">点击画面锁定鼠标</span></div>
 
       <!-- In-game utility bar -->
       <div id="util-bar">
-        <button type="button" id="btn-pause" title="Pause / Resume (Tab / Esc)" aria-label="Pause">
+        <button type="button" id="btn-pause" title="Pause / Resume (Tab / Esc)" aria-label="Pause" data-en-title="Pause / Resume (Tab / Esc)" data-zh-title="暂停 / 继续 (Tab / Esc)" data-en-aria="Pause" data-zh-aria="暂停">
           <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
         </button>
-        <button type="button" id="btn-mute" title="Mute / Unmute (M)" aria-label="Mute">
+        <button type="button" id="btn-mute" title="Mute / Unmute (M)" aria-label="Mute" data-en-title="Mute / Unmute (M)" data-zh-title="静音 / 取消静音 (M)" data-en-aria="Mute" data-zh-aria="静音">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M4 9h3l4-3.5v13L7 15H4z"/><path class="mute-wave" d="M15 9.2c1.5 1.4 1.5 4.2 0 5.6"/><path class="mute-wave" d="M17.8 6.6c3 2.8 3 8 0 10.8"/>
           </svg>
         </button>
-        <button type="button" id="btn-full" title="Fullscreen" aria-label="Fullscreen">
+        <button type="button" id="btn-full" title="Fullscreen" aria-label="Fullscreen" data-en-title="Fullscreen" data-zh-title="全屏" data-en-aria="Fullscreen" data-zh-aria="全屏">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>
           </svg>
         </button>
+        <button type="button" id="btn-lang" class="btn-lang" data-en-title="Switch language (L)" data-zh-title="切换语言 (L)" data-en-aria="Switch language" data-zh-aria="切换语言">EN</button>
       </div>
     </div>
   </div>
@@ -451,6 +480,8 @@
       const btnFull = document.getElementById('btn-full');
       const utilBar = document.getElementById('util-bar');
       const pointerHint = document.getElementById('pointer-hint');
+      const btnLang = document.getElementById('btn-lang');
+      const btnLangTitle = document.getElementById('btn-lang-title');
 
       let ready = false;
       let started = false;
@@ -467,9 +498,80 @@
         try { return new URLSearchParams(location.search).has('autoplay'); } catch (e) { return false; }
       })();
 
-      function setStatus(text, cls) {
-        statusText.textContent = text;
-        statusDot.className = cls || '';
+      const I18N = {
+        'zh-CN': {
+          docTitle: 'STARFORGE PROTOCOL · 星炉协议 — MoonLite Engine',
+          statusInit: '正在点燃反应堆 · STOKING THE REACTOR',
+          statusAuto: '自动演示中 · AUTOPLAY',
+          statusReady: '反应堆就绪 · 点击部署',
+          statusError: '渲染器未就绪 · WebGPU 不可用',
+          fatalDefault: 'WebGPU 初始化失败。',
+          fatalTimeout: '等待 WebGPU 渲染器超时。',
+          langSwitch: 'EN',
+        },
+        'en-US': {
+          docTitle: 'STARFORGE PROTOCOL — MoonLite Engine',
+          statusInit: 'Stoking the reactor…',
+          statusAuto: 'AUTOPLAY DEMO',
+          statusReady: 'Reactor ready · Click to deploy',
+          statusError: 'Renderer offline · WebGPU unavailable',
+          fatalDefault: 'WebGPU initialization failed.',
+          fatalTimeout: 'Timed out while waiting for the WebGPU renderer.',
+          langSwitch: '中文',
+        },
+      };
+      let lang = window.__mlLocale === 'zh-CN' ? 'zh-CN' : 'en-US';
+      let statusKey = 'statusInit';
+      let statusCls = '';
+
+      function L(key) {
+        return (I18N[lang] && I18N[lang][key]) || I18N['en-US'][key] || key;
+      }
+
+      function applyDom() {
+        document.querySelectorAll('[data-en]').forEach(function (el) {
+          const v = lang === 'zh-CN' ? el.getAttribute('data-zh') : el.getAttribute('data-en');
+          if (v != null) el.textContent = v;
+        });
+        document.querySelectorAll('[data-en-html]').forEach(function (el) {
+          const v = lang === 'zh-CN' ? el.getAttribute('data-zh-html') : el.getAttribute('data-en-html');
+          if (v != null) el.innerHTML = v;
+        });
+        document.querySelectorAll('[data-en-title]').forEach(function (el) {
+          el.title = lang === 'zh-CN' ? el.getAttribute('data-zh-title') : el.getAttribute('data-en-title');
+        });
+        document.querySelectorAll('[data-en-aria]').forEach(function (el) {
+          el.setAttribute('aria-label', lang === 'zh-CN' ? el.getAttribute('data-zh-aria') : el.getAttribute('data-en-aria'));
+        });
+        document.title = L('docTitle');
+        statusText.textContent = L(statusKey);
+        statusDot.className = statusCls;
+        if (btnLang) btnLang.textContent = L('langSwitch');
+        if (btnLangTitle) btnLangTitle.textContent = L('langSwitch');
+      }
+
+      function setLang(next, opts) {
+        lang = String(next).toLowerCase().indexOf('zh') === 0 ? 'zh-CN' : 'en-US';
+        window.__mlLocale = lang;
+        document.documentElement.lang = lang;
+        try { localStorage.setItem('moonlite.lang', lang); } catch (e) {}
+        applyDom();
+        if (!opts || opts.notify !== false) {
+          try {
+            if (typeof Module !== 'undefined' && typeof Module.ccall === 'function') {
+              Module.ccall('forge_set_locale', null, ['string'], [lang]);
+            }
+          } catch (e) { console.warn(e); }
+        }
+      }
+
+      function toggleLang() { setLang(lang === 'zh-CN' ? 'en-US' : 'zh-CN'); }
+
+      function setStatus(key, cls) {
+        statusKey = key || 'statusInit';
+        statusCls = cls || '';
+        statusText.textContent = L(statusKey);
+        statusDot.className = statusCls;
       }
 
       function syncPaused(next) {
@@ -492,9 +594,9 @@
       window.__forgeFatal = function (msg) {
         loading.classList.add('hidden');
         title.classList.remove('visible');
-        fatalMsg.textContent = msg || 'WebGPU initialization failed.';
+        fatalMsg.textContent = msg || L('fatalDefault');
         fatal.classList.add('visible');
-        setStatus('渲染器未就绪 · WebGPU 不可用', 'error');
+        setStatus('statusError', 'error');
         console.error('[Starforge] fatal:', msg);
       };
 
@@ -536,14 +638,14 @@
           stage.classList.add('playing');
           utilBar.classList.add('visible');
           btnStart.disabled = true;
-          setStatus('自动演示中 · AUTOPLAY', 'ready');
+          setStatus('statusAuto', 'ready');
           if (window.ForgeAudio) window.ForgeAudio.setPhase('combat');
           canvas.focus();
           return;
         }
         title.classList.add('visible');
         btnStart.disabled = false;
-        setStatus('反应堆就绪 · 点击部署', 'ready');
+        setStatus('statusReady', 'ready');
       };
 
       function startGame() {
@@ -606,6 +708,8 @@
       btnPause.addEventListener('click', function () { togglePause(); });
       btnMute.addEventListener('click', toggleMute);
       btnFull.addEventListener('click', toggleFullscreen);
+      if (btnLang) btnLang.addEventListener('click', function (e) { e.stopPropagation(); toggleLang(); });
+      if (btnLangTitle) btnLangTitle.addEventListener('click', function (e) { e.stopPropagation(); toggleLang(); });
       stage.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
       document.addEventListener('pointerlockchange', function () {
@@ -623,6 +727,11 @@
 
       window.addEventListener('keydown', function (e) {
         if (e.repeat) return;
+        if (e.code === 'KeyL') {
+          e.preventDefault();
+          toggleLang();
+          return;
+        }
         if (!started) {
           if ((e.code === 'Enter' || e.code === 'Space') && ready) {
             e.preventDefault();
@@ -651,10 +760,12 @@
         if (document.hidden && started && gameState.mode === 'playing' && !paused) togglePause(true);
       });
 
+      applyDom();
+
       // Safety timeout if the wasm never starts the WebGPU frame loop.
       setTimeout(function () {
         if (!ready && !fatal.classList.contains('visible')) {
-          window.__forgeFatal('Timed out while waiting for the WebGPU renderer.');
+          window.__forgeFatal(L('fatalTimeout'));
         }
       }, 20000);
     })();

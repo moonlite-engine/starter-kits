@@ -4,6 +4,8 @@ English | [简体中文](README.zh-CN.md)
 
 Ready-to-play browser builds of polished MoonLite starter-kits. Each showcase keeps its gameplay in pure Luau under `scripts/kits/<kit>/`, while the thin C++ runner, HTML shell, generative WebAudio soundtrack, WASM build script, Playwright smoke probe, committed `dist/` bundle and screenshots live in their own `web/<kit>/` folder.
 
+All three showcases are **bilingual (简体中文 / English)**. Switch languages with the title-screen **中文 / EN** chip, the in-game utility-bar language button, or the **`L`** key; the choice is saved in `localStorage` and sent to the engine so both the DOM shell and Luau canvas UI switch live. Append `?lang=zh-CN` or `?lang=en-US` to choose at boot.
+
 ## Showcases
 
 | Kit | Game | Play | Docs |
@@ -12,7 +14,14 @@ Ready-to-play browser builds of polished MoonLite starter-kits. Each showcase ke
 | `platformer` | **LANTERN SKYWAY** · 灯月天阶 — twilight precision platformer with double jump, paper-kite glide, air dash + wisp banishing, 3 handcrafted stages and 24 shards | `python3 -m http.server 8793 --directory web/platformer/dist` → `http://127.0.0.1:8793/index.html` | [English](platformer/README.md) · [简体中文](platformer/README.zh-CN.md) |
 | `fps` | **STARFORGE PROTOCOL** · 星炉协议 — first-person orbital-forge wave shooter with Pulse Rifle / Scatter Cannon, Focus bullet-time, dash i-frames, Overdrive, 4 waves and the two-phase WARDEN-OS boss | `python3 -m http.server 8795 --directory web/fps/dist` → `http://127.0.0.1:8795/index.html` | [English](fps/README.md) · [简体中文](fps/README.zh-CN.md) |
 
-All three builds require a WebGPU-capable desktop browser (Chrome / Edge 113+). Append `?autoplay=1` for the automated demo/test run, or run the embedded headless check with `node web/<kit>/dist/<bundle>.js`.
+All three builds require a WebGPU-capable desktop browser (Chrome / Edge 113+). Append `?autoplay=1` for the automated demo/test run, `?lang=zh-CN` / `?lang=en-US` to force a language, or run the embedded headless check with `node web/<kit>/dist/<bundle>.js`.
+
+## Localization Support
+
+- **Engine registry**: `engine/localization` stores per-locale string catalogs (`zh-CN` / `en-US`), resolves BCP-47 tags with base-language fallback, and is exposed to Luau as `moonlite.register_locale`, `moonlite.load_catalog`, `moonlite.set_locale`, `moonlite.get_locale`, `moonlite.locales`, `moonlite.tr`, plus `moonlite.measure_text` for UTF-8/CJK-aware layout.
+- **WASM font**: browser builds embed a Noto Sans CJK SC Medium subset at `/moonlite/ui_font.ttf` (ASCII + GB2312 Hanzi + kit glyphs) and rasterize missing glyphs on demand into a 1024×1024 atlas.
+- **Gameplay**: each kit owns `scripts/kits/<kit>/locales.luau` and uses `scripts/common/i18n.luau` (`tr` / `format` / `toggle` / pause-overlay toggle button for native builds). The web runner exports `<kit>_set_locale` and boots with `window.__mlLocale`.
+- **Shell**: `index.html` localizes DOM text through `data-en` / `data-zh` (plus `-html` / `-title` / `-aria` variants) and a small `I18N` table for dynamic status strings.
 
 ## Directory Layout
 
@@ -48,7 +57,7 @@ web/
 ## Adding Another Polished Kit
 
 1. Keep gameplay modules in `scripts/kits/<kit>/` (for example `main.luau` plus optional `fx.luau` / `levels.luau`).
-2. Create `web/<kit>/` with its own `main.cpp`, `CMakeLists.txt`, `build_wasm.sh`, `index.html`, audio script, `smoke_probe.cjs` and READMEs. Follow an existing showcase as a template.
+2. Create `web/<kit>/` with its own `main.cpp`, `CMakeLists.txt`, `build_wasm.sh`, `index.html`, audio script, `smoke_probe.cjs` and READMEs. Add `scripts/kits/<kit>/locales.luau`, bilingual `data-en`/`data-zh` shell text and a `<kit>_set_locale` export following an existing showcase as a template.
 3. Stage only `scripts/common` and `scripts/kits/<kit>` into the embed directory, track the script folder with a CMake stamp + `LINK_DEPENDS`, and link with `-fwasm-exceptions` when the Luau compiler is enabled.
 4. Build into `web/<kit>/dist/` and keep `web/<kit>/build-wasm/` untracked (already covered by `.gitignore`).
 5. Add the new kit to the table above and to the root starter-kits READMEs.

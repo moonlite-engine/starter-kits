@@ -45,16 +45,22 @@ function M.text_shadow(x, y, scale, text, r, g, b, a)
     moonlite.draw_text(x, y, scale, text, r or 1.0, g or 1.0, b or 1.0, a or 1.0)
 end
 
--- Approximate width of the widest line (built-in atlas advance is 7.2 * scale).
+-- Width of the widest line measured with the engine's real UI font (UTF-8 / CJK aware).
 function M.text_width(text, scale)
     scale = scale or 1.0
+    local s = tostring(text)
+    local w = moonlite.measure_text(s, scale)
+    if w and w > 0 then
+        return w
+    end
+    -- Fallback estimate when no font is active: built-in atlas advance is 7.2 * scale per ASCII.
     local widest = 0
-    for line in string.gmatch(tostring(text) .. "\n", "(.-)\n") do
+    for line in string.gmatch(s .. "\n", "(.-)\n") do
         if #line > widest then
             widest = #line
         end
     end
-    return widest * 8.0 * scale * 0.9
+    return widest * 7.2 * scale
 end
 
 function M.text_center(y, scale, text, r, g, b, a)
