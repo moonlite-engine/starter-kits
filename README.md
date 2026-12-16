@@ -13,12 +13,22 @@ Every kit provides:
 
 ---
 
+## Showcase: BLADE ECHO (Action starter-kit · WebGPU / WASM)
+
+The `action` kit has been upgraded into **BLADE ECHO** — a neon-shrine arena brawler with a 3-hit iai chain, cyclone heavy attack, dash i-frames + **Perfect Dodge** slow-motion, an **Echo Storm** ultimate gauge, 5 enemy types and a two-phase **Eclipse Shogun** boss, 60 FPS camera/post-FX juice, procedural WebAudio soundtrack and a polished HTML title/HUD shell. It ships as a ready-to-serve WASM bundle in [`web/dist/`](web/dist/) and can be rebuilt with `bash web/build_wasm.sh`. See [`web/README.md`](web/README.md) for controls, build and Playwright smoke-test details (also available in [简体中文](web/README.zh-CN.md)).
+
+```bash
+python3 -m http.server 8792 --directory web/dist
+# open http://127.0.0.1:8792/index.html in a WebGPU browser
+```
+
 ## 1. Directory Structure
 
 ```
 starter-kits/
 ├── README.md                     # English README (default)
 ├── README.zh-CN.md               # Chinese README
+├── web/                          # BLADE ECHO WASM showcase (runner, shell, audio, dist, screenshots)
 ├── scripts/
 │   ├── main.luau                 # Dispatch entry: --dev-flag kit=<name>
 │   ├── common/                   # Tiny shared framework for all 19 kits

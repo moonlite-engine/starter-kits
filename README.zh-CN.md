@@ -13,12 +13,22 @@
 
 ---
 
+## 精修展示：BLADE ECHO · 刃影回响（Action starter-kit · WebGPU / WASM）
+
+`action` kit 已精修为 **BLADE ECHO**：霓虹刃之神社动作场 —— 三段居合连斩、旋风重击、带无敌帧的闪避与「完美闪避」慢镜、回响槽满释放「回响风暴」、5 种敌人与双阶段 Boss「蚀月将军」；搭配 60 FPS 跟随镜头、冻帧/色散/冲击波后处理、程序化 WebAudio 配乐与音效，以及精致的 HTML 标题页/HUD 外框。成品 WASM 包已输出至 [`web/dist/`](web/dist/)，可用 `bash web/build_wasm.sh` 重新构建；操作、构建与 Playwright 冒烟细节见 [`web/README.zh-CN.md`](web/README.zh-CN.md)。
+
+```bash
+python3 -m http.server 8792 --directory web/dist
+# 用支持 WebGPU 的浏览器打开 http://127.0.0.1:8792/index.html
+```
+
 ## 1. 目录结构
 
 ```
 starter-kits/
 ├── README.md                     # 英文说明（默认）
 ├── README.zh-CN.md               # 中文说明（本文件）
+├── web/                          # BLADE ECHO WASM 展示版（运行器、外壳、音频、dist、截图）
 ├── scripts/
 │   ├── main.luau                 # 调度入口：--dev-flag kit=<name>
 │   ├── common/                   # 19 个 kit 共用的迷你框架

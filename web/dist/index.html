@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <link rel="icon" href="data:," />
+  <title>BLADE ECHO · 刃影回响 — MoonLite Engine</title>
+  <style>
+    :root {
+      --ink: #04060e;
+      --ink-2: #080c19;
+      --cyan: #74e4ff;
+      --cyan-deep: #2f8ecb;
+      --gold: #ffd07a;
+      --gold-deep: #d48f3f;
+      --crimson: #ff5775;
+      --text: #e8f1fb;
+      --muted: #8ca2be;
+      --serif: "Songti SC", "Noto Serif SC", "Source Han Serif SC", "STSong", "SimSun", Georgia, serif;
+      --display: "Cinzel", "Trajan Pro", "Optima", "Palatino Linotype", Georgia, "Times New Roman", serif;
+      --sans: "Inter", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #020309; color: var(--text); font-family: var(--sans); }
+    body {
+      background:
+        radial-gradient(ellipse 70% 60% at 50% 42%, rgba(36, 52, 110, 0.28), transparent 70%),
+        radial-gradient(ellipse 40% 40% at 80% 90%, rgba(130, 34, 74, 0.16), transparent 70%),
+        #020309;
+    }
+    .stage-wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+    .stage {
+      position: relative;
+      width: min(100vw, calc(100vh * 16 / 9));
+      height: min(100vh, calc(100vw * 9 / 16));
+      container-type: size;
+      overflow: hidden;
+      background: #03050c;
+      box-shadow: 0 0 8cqw rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(116, 228, 255, 0.08);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    #canvas {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      display: block; outline: none; background: #04060e;
+      cursor: default;
+    }
+    .stage.playing:not(.paused) #canvas { cursor: none; }
+    .film {
+      position: absolute; inset: 0; z-index: 3; pointer-events: none;
+      background:
+        radial-gradient(ellipse at 50% 46%, transparent 54%, rgba(2, 4, 12, 0.55) 100%),
+        repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.016) 0 1px, transparent 1px 3px);
+      mix-blend-mode: normal;
+      box-shadow: inset 0 0 9cqw rgba(0, 0, 0, 0.55);
+    }
+    .grain {
+      position: absolute; inset: -40%; z-index: 4; pointer-events: none; opacity: 0.05;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      animation: grainShift 1.2s steps(2) infinite;
+    }
+    @keyframes grainShift {
+      0% { transform: translate(0, 0); } 25% { transform: translate(-2%, 1%); }
+      50% { transform: translate(1%, -2%); } 75% { transform: translate(-1%, 2%); } 100% { transform: translate(0, 0); }
+    }
+
+    /* ---------- Loading ---------- */
+    #loading {
+      position: absolute; inset: 0; z-index: 60;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5cqh;
+      background:
+        radial-gradient(ellipse 55% 50% at 50% 46%, rgba(20, 38, 78, 0.55), transparent 72%),
+        #03050c;
+      transition: opacity 0.7s ease, visibility 0.7s ease;
+    }
+    #loading.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .load-emblem { position: relative; width: 7.2cqw; height: 7.2cqw; display: grid; place-items: center; margin-bottom: 1.2cqh; }
+    .load-emblem::before, .load-emblem::after {
+      content: ""; position: absolute; inset: 0; border-radius: 50%;
+      border: 1px solid rgba(116, 228, 255, 0.35);
+      border-top-color: var(--cyan); border-left-color: rgba(255, 208, 122, 0.65);
+      animation: spin 2.2s linear infinite;
+    }
+    .load-emblem::after { inset: 1.1cqw; border-color: rgba(255, 87, 117, 0.25); border-bottom-color: var(--crimson); animation: spin 1.4s linear infinite reverse; }
+    .load-diamond {
+      width: 2.5cqw; height: 2.5cqw; transform: rotate(45deg);
+      background: linear-gradient(135deg, #f4fdff, var(--cyan) 42%, #2768b8 100%);
+      box-shadow: 0 0 2.4cqw rgba(116, 228, 255, 0.55);
+      animation: pulseDiamond 1.6s ease-in-out infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes pulseDiamond { 0%, 100% { transform: rotate(45deg) scale(0.92); opacity: 0.8; } 50% { transform: rotate(45deg) scale(1.08); opacity: 1; } }
+    .load-title { font-family: var(--display); font-size: 1.45cqw; letter-spacing: 0.42em; color: #e9f3ff; text-indent: 0.42em; }
+    .load-sub { font-size: 0.72cqw; letter-spacing: 0.26em; color: var(--muted); }
+    .load-bar { width: 17cqw; height: 2px; background: rgba(130, 160, 200, 0.18); overflow: hidden; margin-top: 0.6cqh; }
+    .load-bar span { display: block; width: 38%; height: 100%; background: linear-gradient(90deg, transparent, var(--cyan), var(--gold), transparent); animation: loadSlide 1.4s ease-in-out infinite; }
+    @keyframes loadSlide { 0% { transform: translateX(-120%); } 100% { transform: translateX(360%); } }
+
+    /* ---------- Fatal ---------- */
+    #fatal {
+      position: absolute; inset: 0; z-index: 70; display: none;
+      align-items: center; justify-content: center; flex-direction: column; gap: 1.2cqh; text-align: center;
+      background: rgba(3, 5, 12, 0.94); backdrop-filter: blur(10px); padding: 4cqw;
+    }
+    #fatal.visible { display: flex; }
+    .fatal-badge { font-family: var(--mono); font-size: 0.68cqw; letter-spacing: 0.3em; color: var(--crimson); border: 1px solid rgba(255, 87, 117, 0.4); padding: 0.4cqw 0.9cqw; border-radius: 99px; }
+    .fatal-title { font-family: var(--display); font-size: 2.6cqw; letter-spacing: 0.12em; color: #f4f8ff; }
+    .fatal-msg { font-size: 0.92cqw; color: #b6c8dd; line-height: 1.7; max-width: 46cqw; }
+    .fatal-hint { font-size: 0.72cqw; color: #7f93ad; letter-spacing: 0.06em; }
+
+    /* ---------- Title overlay ---------- */
+    #title {
+      position: absolute; inset: 0; z-index: 20; opacity: 0; visibility: hidden;
+      transition: opacity 0.65s ease, visibility 0.65s ease;
+      pointer-events: none;
+    }
+    #title.visible { opacity: 1; visibility: visible; }
+    #title .shade {
+      position: absolute; inset: 0; pointer-events: none;
+      background:
+        linear-gradient(90deg, rgba(3, 5, 13, 0.97) 0%, rgba(3, 6, 15, 0.93) 27%, rgba(4, 8, 18, 0.72) 44%, rgba(4, 8, 18, 0.18) 65%, rgba(4, 8, 18, 0) 82%),
+        linear-gradient(180deg, rgba(3, 5, 13, 0.62) 0%, transparent 20%, transparent 70%, rgba(3, 5, 13, 0.9) 100%);
+    }
+    .title-copy {
+      position: absolute; left: 5.4cqw; top: 5.2cqh; bottom: 5.2cqh; width: 52cqw;
+      display: flex; flex-direction: column; z-index: 2;
+    }
+    .brand { display: flex; align-items: center; gap: 0.8cqw; font-family: var(--mono); font-size: 0.64cqw; letter-spacing: 0.24em; color: #d9b26a; text-transform: uppercase; }
+    .brand .gem { width: 0.58cqw; height: 0.58cqw; transform: rotate(45deg); background: linear-gradient(135deg, #fff6df, #e8a24a); box-shadow: 0 0 0.9cqw rgba(255, 190, 90, 0.75); }
+    .brand .sep { width: 2.2cqw; height: 1px; background: linear-gradient(90deg, rgba(217, 178, 106, 0.6), transparent); }
+    .brand .thin { color: #7f9ab8; letter-spacing: 0.2em; }
+
+    .logo-row { display: flex; align-items: flex-end; gap: 1.8cqw; margin-top: 2.4cqh; }
+    .logo {
+      font-family: var(--display); font-weight: 800; font-size: 7.45cqw; line-height: 0.92; letter-spacing: 0.06em;
+      background: linear-gradient(172deg, #ffffff 4%, #c5f3ff 30%, #67c9f4 58%, #2d6fba 82%, #1c376d 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      filter: drop-shadow(0 0.55cqw 1.4cqw rgba(79, 180, 255, 0.32));
+      white-space: nowrap;
+    }
+    .seal {
+      writing-mode: vertical-rl; font-family: var(--serif); font-weight: 700; font-size: 1.02cqw; letter-spacing: 0.34em;
+      color: #ff9aae; border: 1px solid rgba(255, 110, 138, 0.55); padding: 0.55cqw 0.34cqw;
+      background: rgba(60, 12, 26, 0.42); border-radius: 0.16cqw; margin-bottom: 0.75cqw;
+      box-shadow: 0 0 1.4cqw rgba(255, 87, 117, 0.18); text-shadow: 0 0 0.7cqw rgba(255, 100, 130, 0.45);
+    }
+    .logo-sub {
+      margin-top: 1.25cqh; display: flex; align-items: center; gap: 1.2cqw;
+      font-family: var(--display); font-size: 1.08cqw; letter-spacing: 0.35em; color: #e7c384;
+    }
+    .logo-sub .line { width: 3.4cqw; height: 1px; background: linear-gradient(90deg, rgba(231, 195, 132, 0.75), transparent); }
+    .tagline {
+      margin-top: 1.35cqh; font-family: var(--serif); font-size: 1.04cqw; line-height: 1.9; letter-spacing: 0.06em;
+      color: rgba(226, 236, 248, 0.86); max-width: 38cqw; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 0.5cqw; margin-top: 1.8cqh; }
+    .chips span {
+      font-family: var(--mono); font-size: 0.58cqw; letter-spacing: 0.12em; text-transform: uppercase;
+      padding: 0.36cqw 0.7cqw; border-radius: 99px;
+      border: 1px solid rgba(150, 185, 225, 0.22); background: rgba(8, 14, 28, 0.58); color: #b7c9de;
+      backdrop-filter: blur(6px);
+    }
+    .chips span.hot { border-color: rgba(255, 208, 122, 0.4); color: #ffd68a; }
+    .chips span.ice { border-color: rgba(116, 228, 255, 0.38); color: #a9e9ff; }
+
+    .cta-row { display: flex; align-items: center; gap: 1.6cqw; margin-top: 2.4cqh; }
+    .btn-primary {
+      position: relative; overflow: hidden; pointer-events: auto; cursor: pointer;
+      border: 1px solid rgba(255, 230, 178, 0.85); border-radius: 0.32cqw;
+      display: inline-flex; align-items: center; gap: 1.2cqw; text-align: left;
+      padding: 0.95cqw 1.6cqw; min-width: 6.5cm; min-width: 20.5cqw;
+      color: #1d1206; font-family: var(--serif);
+      background: linear-gradient(135deg, #fff0cf 0%, #f7c170 46%, #df8c3c 100%);
+      box-shadow: 0 0.5cqw 2.2cqw rgba(255, 162, 64, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+    }
+    .btn-primary::after {
+      content: ""; position: absolute; inset: 0; width: 42%; transform: translateX(-160%) skewX(-22deg);
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+      animation: sheen 3.8s ease-in-out infinite;
+    }
+    @keyframes sheen { 0%, 58% { transform: translateX(-160%) skewX(-22deg); } 86%, 100% { transform: translateX(340%) skewX(-22deg); } }
+    .btn-primary:hover:not(:disabled) { transform: translateY(-2px) scale(1.012); box-shadow: 0 0.75cqw 2.8cqw rgba(255, 175, 80, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.75); filter: brightness(1.04); }
+    .btn-primary:active:not(:disabled) { transform: translateY(0) scale(0.996); }
+    .btn-primary:disabled { filter: grayscale(0.55) brightness(0.58); cursor: wait; opacity: 0.7; }
+    .btn-primary:disabled::after { animation: none; }
+    .btn-main { display: block; font-weight: 800; font-size: 1.28cqw; letter-spacing: 0.16em; line-height: 1.15; }
+    .btn-sub { display: block; font-family: var(--mono); font-size: 0.54cqw; letter-spacing: 0.22em; opacity: 0.74; margin-top: 0.2cqw; }
+    .btn-arrow { margin-left: auto; font-size: 1.65cqw; font-weight: 300; line-height: 1; }
+
+    .status-line { display: flex; align-items: center; gap: 0.55cqw; margin-top: 1.3cqh; font-size: 0.64cqw; letter-spacing: 0.1em; color: rgba(150, 178, 205, 0.86); }
+    #status-dot { width: 0.42cqw; height: 0.42cqw; border-radius: 50%; background: #59d4ff; box-shadow: 0 0 0.65cqw #59d4ff; animation: pulse 1.5s ease-in-out infinite; }
+    #status-dot.ready { background: #8df5b8; box-shadow: 0 0 0.65cqw #8df5b8; animation: none; }
+    #status-dot.error { background: #ff7c8c; box-shadow: 0 0 0.65cqw #ff7c8c; }
+    @keyframes pulse { 0%, 100% { opacity: 0.45; transform: scale(0.85); } 50% { opacity: 1; transform: scale(1.1); } }
+
+    .title-foot {
+      margin-top: auto; display: flex; align-items: center; gap: 1.3cqw; flex-wrap: wrap;
+      font-size: 0.64cqw; color: rgba(186, 204, 224, 0.7); letter-spacing: 0.06em;
+    }
+    kbd {
+      display: inline-block; font-family: var(--sans); font-size: 0.58cqw; color: #f3e4c8;
+      border: 1px solid rgba(255, 255, 255, 0.22); background: rgba(255, 255, 255, 0.075);
+      border-radius: 0.22cqw; padding: 0.14cqw 0.42cqw; margin-right: 0.28cqw;
+    }
+
+    /* Right-side briefing card */
+    .briefing {
+      position: absolute; right: 4.2cqw; bottom: 5.6cqh; width: 25.2cqw; z-index: 2;
+      padding: 1.28cqw 1.45cqw 1.1cqw; border-radius: 0.5cqw;
+      background: linear-gradient(160deg, rgba(12, 18, 36, 0.72), rgba(5, 8, 18, 0.56));
+      border: 1px solid rgba(166, 194, 228, 0.2); backdrop-filter: blur(14px);
+      box-shadow: 0 1.1cqw 3.2cqw rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+    .brief-head {
+      display: flex; align-items: baseline; justify-content: space-between; padding-bottom: 0.68cqw;
+      border-bottom: 1px solid rgba(255, 220, 160, 0.16);
+      font-family: var(--serif); font-size: 0.94cqw; font-weight: 700; letter-spacing: 0.12em; color: #f4deb3;
+    }
+    .brief-head span { font-family: var(--mono); font-size: 0.48cqw; font-weight: 400; letter-spacing: 0.17em; color: rgba(140, 170, 200, 0.72); }
+    .brief-list { list-style: none; }
+    .brief-list li { display: flex; gap: 0.8cqw; padding: 0.58cqw 0; border-bottom: 1px solid rgba(166, 194, 228, 0.08); }
+    .brief-list li:last-child { border-bottom: none; padding-bottom: 0.2cqw; }
+    .brief-list b { font-family: var(--mono); font-weight: 400; font-size: 0.7cqw; color: #e8b868; min-width: 1.8cqw; padding-top: 0.06cqw; }
+    .brief-list strong { display: block; font-family: var(--serif); font-size: 0.84cqw; letter-spacing: 0.1em; color: #f6ebd7; margin-bottom: 0.16cqw; }
+    .brief-list p { font-size: 0.64cqw; line-height: 1.55; color: rgba(205, 216, 232, 0.8); }
+    .brief-foot { margin-top: 0.35cqw; font-family: var(--mono); font-size: 0.52cqw; letter-spacing: 0.12em; color: rgba(142, 176, 206, 0.7); }
+
+    .side-mark {
+      position: absolute; right: 1.35cqw; top: 12cqh; writing-mode: vertical-rl;
+      font-family: var(--serif); font-size: 0.74cqw; letter-spacing: 0.5em; color: rgba(240, 204, 138, 0.34); z-index: 2;
+    }
+
+    /* ---------- In-game utility bar ---------- */
+    #util-bar {
+      position: absolute; right: 1.8cqw; top: 2.4cqh; display: flex; gap: 0.5cqw; z-index: 25;
+      opacity: 0; pointer-events: none; transition: opacity 0.35s ease;
+    }
+    #util-bar.visible { opacity: 1; pointer-events: auto; }
+    #util-bar button {
+      pointer-events: auto; cursor: pointer; width: 2.45cqw; height: 2.45cqw; border-radius: 50%;
+      border: 1px solid rgba(178, 204, 235, 0.26); background: rgba(8, 12, 24, 0.62); color: #dbe7f4;
+      display: grid; place-items: center; backdrop-filter: blur(8px);
+      transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+    }
+    #util-bar button:hover { background: rgba(32, 48, 78, 0.84); border-color: rgba(255, 212, 142, 0.55); transform: translateY(-1px); }
+    #util-bar button.off { color: #7d8da4; border-color: rgba(140, 160, 190, 0.2); }
+    #util-bar svg { width: 1.02cqw; height: 1.02cqw; display: block; }
+
+    /* small screens */
+    @media (max-width: 760px) {
+      .briefing, .side-mark { display: none; }
+      .title-copy { width: 78cqw; }
+    }
+  </style>
+</head>
+<body>
+  <div class="stage-wrap">
+    <div class="stage" id="stage">
+      <canvas id="canvas" width="1280" height="720" tabindex="0"></canvas>
+      <div class="film"></div>
+      <div class="grain"></div>
+
+      <!-- Loading screen -->
+      <div id="loading">
+        <div class="load-emblem"><div class="load-diamond"></div></div>
+        <div class="load-title">SUMMONING THE SHRINE</div>
+        <div class="load-sub">WEBGPU · LUAU · MOONLITE ENGINE</div>
+        <div class="load-bar"><span></span></div>
+      </div>
+
+      <!-- Fatal error fallback -->
+      <div id="fatal">
+        <div class="fatal-badge">RENDERER OFFLINE</div>
+        <div class="fatal-title">WEBGPU REQUIRED</div>
+        <div class="fatal-msg" id="fatal-msg">This build needs a WebGPU-capable browser.</div>
+        <div class="fatal-hint">Try Chrome / Edge 113+ or Chromium with <code>--enable-unsafe-webgpu</code> on a desktop GPU.</div>
+      </div>
+
+      <!-- Title overlay -->
+      <div id="title">
+        <div class="shade"></div>
+        <div class="title-copy">
+          <div class="brand">
+            <span class="gem"></span>
+            <span>MOONLITE ENGINE</span>
+            <span class="sep"></span>
+            <span class="thin">ACTION STARTER KIT</span>
+          </div>
+          <div class="logo-row">
+            <div class="logo">BLADE ECHO</div>
+            <div class="seal">刃影回响</div>
+          </div>
+          <div class="logo-sub"><span class="line"></span>SHOGUN'S SHRINE · 刃之神社<span class="line" style="transform:scaleX(-1)"></span></div>
+          <div class="tagline">
+            霓虹刃舞于月蚀神社之上。三段居合连斩、旋风重击、闪避无敌帧与「完美闪避」慢镜，
+            在回响槽蓄满时释放「回响风暴」——击破四波敌人，与双阶段「蚀月将军」决一死战。
+          </div>
+          <div class="chips">
+            <span class="ice">3-HIT IAI CHAIN</span>
+            <span class="ice">PERFECT DODGE · SLOW-MO</span>
+            <span class="hot">ECHO STORM ULTIMATE</span>
+            <span>2-PHASE BOSS</span>
+          </div>
+          <div class="cta-row">
+            <button type="button" id="btn-start" class="btn-primary" disabled>
+              <span>
+                <span class="btn-main">进入刃之神社</span>
+                <span class="btn-sub">ENTER THE SHRINE</span>
+              </span>
+              <span class="btn-arrow">→</span>
+            </button>
+            <div class="best-box" style="display:flex;flex-direction:column;gap:0.2cqw;">
+              <span style="font-family:var(--mono);font-size:0.54cqw;letter-spacing:0.16em;color:rgba(160,188,214,0.78);">PROCEDURAL · LUAU</span>
+              <strong style="font-family:var(--display);font-size:1.12cqw;letter-spacing:0.12em;color:#ffe1a4;text-shadow:0 0 0.9cqw rgba(255,188,86,0.35);">4 WAVES · RANK S</strong>
+            </div>
+          </div>
+          <div class="status-line">
+            <span id="status-dot"></span>
+            <span id="status-text">WebGPU 初始化中 · 正在唤醒神社…</span>
+          </div>
+          <div class="title-foot">
+            <span><kbd>WASD</kbd>移动</span>
+            <span><kbd>鼠标</kbd>瞄准</span>
+            <span><kbd>左键</kbd>居合连斩</span>
+            <span><kbd>右键 / F</kbd>旋风</span>
+            <span><kbd>SPACE</kbd>闪避</span>
+            <span><kbd>B</kbd>回响风暴</span>
+          </div>
+        </div>
+
+        <aside class="briefing">
+          <div class="brief-head">SHRINE BRIEFING <span>COMBAT MANUAL</span></div>
+          <ol class="brief-list">
+            <li>
+              <b>01</b>
+              <div><strong>居合三连</strong><p>左键可按住自动衔接三段斩；第三段范围最大并击退敌人。</p></div>
+            </li>
+            <li>
+              <b>02</b>
+              <div><strong>完美闪避</strong><p>在敌人出刀瞬间按 SPACE，触发慢镜、回响 +25 并刷新闪避。</p></div>
+            </li>
+            <li>
+              <b>03</b>
+              <div><strong>回响风暴</strong><p>命中与完美闪避积蓄回响，满槽按 B 释放三段全屏月环。</p></div>
+            </li>
+            <li>
+              <b>04</b>
+              <div><strong>蚀月将军</strong><p>击败前三波后迎战 Boss；半血进入二阶段并召唤随从。</p></div>
+            </li>
+          </ol>
+          <div class="brief-foot">CLICK / SPACE IN-ARENA TO RESTART · ESC PAUSE</div>
+        </aside>
+        <div class="side-mark">月 蚀 之 刃 · 影 之 回 响</div>
+      </div>
+
+      <!-- In-game utility bar -->
+      <div id="util-bar">
+        <button type="button" id="btn-pause" title="暂停 (ESC / P)" aria-label="Pause">
+          <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+        </button>
+        <button type="button" id="btn-mute" title="静音 (M)" aria-label="Mute">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" stroke="none"/><path id="mute-wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+        </button>
+        <button type="button" id="btn-full" title="全屏" aria-label="Fullscreen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="blade_audio.js"></script>
+  <script>
+    var Module = {
+      canvas: document.getElementById('canvas'),
+      print: function (text) { console.log('[BladeEcho]', text); },
+      printErr: function (text) { console.warn('[BladeEcho]', text); },
+    };
+
+    (function () {
+      'use strict';
+      const stage = document.getElementById('stage');
+      const canvas = document.getElementById('canvas');
+      const loading = document.getElementById('loading');
+      const title = document.getElementById('title');
+      const fatal = document.getElementById('fatal');
+      const fatalMsg = document.getElementById('fatal-msg');
+      const utilBar = document.getElementById('util-bar');
+      const btnStart = document.getElementById('btn-start');
+      const btnPause = document.getElementById('btn-pause');
+      const btnMute = document.getElementById('btn-mute');
+      const btnFull = document.getElementById('btn-full');
+      const statusDot = document.getElementById('status-dot');
+      const statusText = document.getElementById('status-text');
+      const muteWave = document.getElementById('mute-wave');
+
+      let ready = false;
+      let started = false;
+      let paused = false;
+      let muted = false;
+
+      function setStatus(text, cls) {
+        statusText.textContent = text;
+        statusDot.className = cls || '';
+      }
+
+      window.__bladeFatal = function (msg) {
+        loading.classList.add('hidden');
+        title.classList.remove('visible');
+        fatalMsg.textContent = msg || 'WebGPU initialization failed.';
+        fatal.classList.add('visible');
+        setStatus('渲染器未就绪 · WebGPU 不可用', 'error');
+        console.error('[BladeEcho] fatal:', msg);
+      };
+
+      const autoplayMode = (function () {
+        try { return new URLSearchParams(location.search).has('autoplay'); } catch (e) { return false; }
+      })();
+
+      window.__bladeReady = function () {
+        if (ready) return;
+        ready = true;
+        loading.classList.add('hidden');
+        if (autoplayMode) {
+          started = true;
+          stage.classList.add('playing');
+          utilBar.classList.add('visible');
+          btnStart.disabled = true;
+          setStatus('自动演示中 · AUTOPLAY', 'ready');
+          canvas.focus();
+          return;
+        }
+        title.classList.add('visible');
+        btnStart.disabled = false;
+        setStatus('神社已就绪 · 点击开始战斗', 'ready');
+      };
+
+      function startGame() {
+        if (!ready || started) return;
+        started = true;
+        paused = false;
+        stage.classList.add('playing');
+        stage.classList.remove('paused');
+        title.classList.remove('visible');
+        utilBar.classList.add('visible');
+        btnStart.disabled = true;
+        if (window.BladeAudio) {
+          window.BladeAudio.start();
+          window.BladeAudio.sfx('gong');
+        }
+        try {
+          if (Module && typeof Module._blade_start === 'function') Module._blade_start();
+        } catch (e) { console.warn(e); }
+        canvas.focus();
+      }
+
+      function togglePause(force) {
+        if (!started) return;
+        const next = (typeof force === 'boolean') ? force : !paused;
+        if (next === paused) return;
+        paused = next;
+        stage.classList.toggle('paused', paused);
+        if (window.BladeAudio) window.BladeAudio.setPaused(paused);
+        try {
+          if (Module && typeof Module._blade_toggle_pause === 'function') Module._blade_toggle_pause();
+        } catch (e) {}
+        btnPause.classList.toggle('off', paused);
+        btnPause.innerHTML = paused
+          ? '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5l12 7-12 7z"/></svg>'
+          : '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
+        if (window.BladeAudio) window.BladeAudio.sfx('click');
+        canvas.focus();
+      }
+
+      function toggleMute() {
+        muted = !muted;
+        btnMute.classList.toggle('off', muted);
+        if (window.BladeAudio) window.BladeAudio.setMuted(muted);
+        try {
+          if (Module && typeof Module._blade_toggle_mute === 'function') Module._blade_toggle_mute();
+        } catch (e) {}
+        if (muteWave) muteWave.style.display = muted ? 'none' : '';
+        if (!muted && window.BladeAudio) window.BladeAudio.sfx('click');
+      }
+
+      function toggleFullscreen() {
+        try {
+          if (!document.fullscreenElement) {
+            const target = document.documentElement;
+            if (target.requestFullscreen) target.requestFullscreen().catch(function () {});
+          } else if (document.exitFullscreen) {
+            document.exitFullscreen().catch(function () {});
+          }
+        } catch (e) {}
+      }
+
+      btnStart.addEventListener('click', startGame);
+      document.getElementById('btn-pause').addEventListener('click', function () { togglePause(); });
+      btnMute.addEventListener('click', toggleMute);
+      btnFull.addEventListener('click', toggleFullscreen);
+
+      // Input-driven SFX (the Luau game adds spatial hit/fx tones through the engine mixer).
+      canvas.addEventListener('mousedown', function (e) {
+        if (!started || paused) return;
+        if (e.button === 0 && window.BladeAudio) window.BladeAudio.sfx('slash');
+        if (e.button === 2 && window.BladeAudio) window.BladeAudio.sfx('heavy');
+      });
+      stage.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+      canvas.addEventListener('keydown', function (e) {
+        if (!started) return;
+        if (e.code === 'Space' || e.code === 'KeyF' || e.code === 'KeyQ') {
+          if (window.BladeAudio) window.BladeAudio.sfx(e.code === 'Space' ? 'dash' : 'heavy');
+        } else if (e.code === 'KeyB') {
+          if (window.BladeAudio) window.BladeAudio.sfx('ult');
+        }
+      });
+
+      window.addEventListener('keydown', function (e) {
+        if (e.repeat) return;
+        if (!started) {
+          if ((e.code === 'Enter' || e.code === 'Space') && ready) {
+            e.preventDefault();
+            startGame();
+          }
+          return;
+        }
+        if (e.code === 'Escape' || e.code === 'KeyP') {
+          e.preventDefault();
+          togglePause();
+        } else if (e.code === 'KeyM') {
+          e.preventDefault();
+          toggleMute();
+        }
+      });
+
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden && started && !paused) togglePause(true);
+      });
+
+      // Safety timeout if the wasm never starts the WebGPU frame loop.
+      setTimeout(function () {
+        if (!ready && !fatal.classList.contains('visible')) {
+          window.__bladeFatal('Timed out while waiting for the WebGPU renderer.');
+        }
+      }, 20000);
+    })();
+  </script>
+  <script src="moonlite_blade_echo.js"></script>
+</body>
+</html>
