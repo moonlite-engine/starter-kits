@@ -27,13 +27,13 @@
 ## 2. 直接游玩
 
 ```bash
-# WebGPU 需要安全上下文（http://127.0.0.1 或 https）
+# WebGPU 需要安全上下文；WebGL2 回退在 http://127.0.0.1 或 https 下均可
 python3 -m http.server 8792 --directory web/action/dist
-# 浏览器打开 http://127.0.0.1:8792/index.html
+# 浏览器打开 http://127.0.0.1:8792/index.html（任意支持 WebGL2 的浏览器也可）
 ```
 
-- 需要支持 WebGPU 的桌面浏览器（Chrome / Edge 113+；本地 Chromium 可用 `--enable-unsafe-webgpu --ignore-gpu-blocklist --enable-features=Vulkan` 启动）。
-- 无 WebGPU 时页面会显示友好提示（`#fatal`）。
+- 优先使用 **WebGPU**（Chrome / Edge 113+；本地 Chromium 可用 `--enable-unsafe-webgpu --ignore-gpu-blocklist --enable-features=Vulkan` 启动），WebGPU 不可用时自动回退到 **WebGL2**（引擎 lite 渲染档）。
+- 两者都不可用时页面会显示友好提示（`#fatal`）。
 - 想在无头环境直接验证逻辑：`node web/action/dist/moonlite_blade_echo.js`（会运行内嵌 Luau autoplay，输出 `[selftest] PASS action ...`）。
 - 调试/自动演示：在 URL 后加 `?autoplay=1`（如 `http://127.0.0.1:8792/index.html?autoplay=1`），游戏会自动用 autopilot 通关并用于截图/冒烟。
 - 语言切换：点击标题页右上角按钮、游戏内工具条的 **中文 / EN** 按钮或按 `L` 键即可即时切换简体中文 / English；选择会存入 `localStorage` 并通过 `blade_set_locale` 通知引擎，HTML 外壳与 Luau 画布 HUD（波次、横幅、暂停/结算面板）同步刷新。URL 加 `?lang=zh-CN` 或 `?lang=en-US` 可指定启动语言。

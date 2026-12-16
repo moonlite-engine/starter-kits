@@ -1,10 +1,12 @@
-# Web 展示版 — WebGPU / WASM
+# Web 展示版 — WebGPU / WebGL2 / WASM
 
 [English](README.md) | 简体中文
 
 MoonLite 精修 starter-kit 的浏览器可玩版本。每个展示版的玩法都保持在 `scripts/kits/<kit>/` 的纯 Luau 脚本中；而轻量 C++ 运行器、HTML 外壳、生成式 WebAudio 配乐、WASM 构建脚本、Playwright 冒烟脚本、已产出的 `dist/` 包与截图，都收在各自独立的 `web/<kit>/` 目录下。
 
-三个展示版均支持**中英文即时切换**：点击标题页右上角的 **中文 / EN** 按钮、游戏内工具条的语言按钮，或按 **`L`** 键即可切换；语言选择会存入 `localStorage` 并通知引擎，HTML 外壳与 Luau 画布 HUD 同步刷新。URL 加 `?lang=zh-CN` 或 `?lang=en-US` 可指定启动语言。
+四个构建都优先使用 **WebGPU**，在 WebGPU 不可用时自动回退到 **WebGL2**（引擎 lite 渲染档）。
+
+四个展示版均支持**中英文即时切换**：点击标题页右上角的 **中文 / EN** 按钮、游戏内工具条的语言按钮，或按 **`L`** 键即可切换；语言选择会存入 `localStorage` 并通知引擎，HTML 外壳与 Luau 画布 HUD 同步刷新。URL 加 `?lang=zh-CN` 或 `?lang=en-US` 可指定启动语言。
 
 ## 展示列表
 
@@ -13,8 +15,9 @@ MoonLite 精修 starter-kit 的浏览器可玩版本。每个展示版的玩法�
 | `action` | **BLADE ECHO · 刃影回响** — 霓虹刃之神社动作场：三段居合连斩、完美闪避慢镜、回响风暴、双阶段 Boss | `python3 -m http.server 8792 --directory web/action/dist` → `http://127.0.0.1:8792/index.html` | [English](action/README.md) · [简体中文](action/README.zh-CN.md) |
 | `platformer` | **LANTERN SKYWAY · 灯月天阶** — 暮色精准平台跳跃：二段跳、纸鸢滑翔、空中冲刺净化幽影、三重手作关卡与 24 枚碎片 | `python3 -m http.server 8793 --directory web/platformer/dist` → `http://127.0.0.1:8793/index.html` | [English](platformer/README.md) · [简体中文](platformer/README.zh-CN.md) |
 | `fps` | **STARFORGE PROTOCOL · 星炉协议** — 第一人称环星熔炉波次射击：脉冲步枪/散射炮、Focus 聚焦慢镜、冲刺无敌帧、过载爆发、四波敌人与双阶段 WARDEN-OS Boss | `python3 -m http.server 8795 --directory web/fps/dist` → `http://127.0.0.1:8795/index.html` | [English](fps/README.md) · [简体中文](fps/README.zh-CN.md) |
+| `roguelike` | **EMBERDEEP · 烬渊** — 俯视角双摇杆肉鸽：程序化三层地窟、18 种可叠层赐福、6 种敌人、3 位双阶段首领、冲刺无敌帧与灾变大招 | `python3 -m http.server 8796 --directory web/roguelike/dist` → `http://127.0.0.1:8796/index.html` | [English](roguelike/README.md) · [简体中文](roguelike/README.zh-CN.md) |
 
-三个版本都需要支持 WebGPU 的桌面浏览器（Chrome / Edge 113+）。URL 后加 `?autoplay=1` 可自动演示/测试，`?lang=zh-CN` / `?lang=en-US` 可指定语言；无头逻辑检查可用 `node web/<kit>/dist/<bundle>.js`。
+四个版本都需要支持 WebGPU（推荐 Chrome / Edge 113+）或 WebGL2 的浏览器：有 WebGPU 时优先使用，不可用时自动回退到 WebGL2（roguelike 冒烟脚本会显式验证 WebGL2 回退会话）。URL 后加 `?autoplay=1` 可自动演示/测试，`?lang=zh-CN` / `?lang=en-US` 可指定语言；无头逻辑检查可用 `node web/<kit>/dist/<bundle>.js`。
 
 ## 多语言支持
 
@@ -34,7 +37,7 @@ web/
 │   ├── index.html / blade_audio.js
 │   ├── dist/                     # 已提交的可玩包
 │   ├── screenshots/              # 冒烟截图
-│   ├── smoke_probe.cjs           # Playwright + Chromium WebGPU 冒烟
+│   ├── smoke_probe.cjs           # Playwright + Chromium WebGPU/WebGL2 冒烟
 │   └── README.md / README.zh-CN.md
 ├── platformer/                   # LANTERN SKYWAY（Platformer starter-kit）
 │   ├── main.cpp / CMakeLists.txt
@@ -44,10 +47,18 @@ web/
 │   ├── screenshots/
 │   ├── smoke_probe.cjs
 │   └── README.md / README.zh-CN.md
-└── fps/                          # STARFORGE PROTOCOL（FPS starter-kit）
+├── fps/                          # STARFORGE PROTOCOL（FPS starter-kit）
+│   ├── main.cpp / CMakeLists.txt
+│   ├── build_wasm.sh
+│   ├── index.html / forge_audio.js
+│   ├── dist/
+│   ├── screenshots/
+│   ├── smoke_probe.cjs
+│   └── README.md / README.zh-CN.md
+└── roguelike/                    # EMBERDEEP（Roguelike starter-kit）
     ├── main.cpp / CMakeLists.txt
     ├── build_wasm.sh
-    ├── index.html / forge_audio.js
+    ├── index.html / ember_audio.js
     ├── dist/
     ├── screenshots/
     ├── smoke_probe.cjs

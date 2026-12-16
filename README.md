@@ -5,7 +5,7 @@ English | [简体中文](README.zh-CN.md)
 **19 pure-Luau gameplay starter kits** built for MoonLite Engine, following the game-type table in [`design/game-types.md`](../design/game-types.md).
 Each kit is a runnable, readable, hackable mini-game: all gameplay logic lives in pure Luau under `scripts/kits/<kit>/` (entry `main.luau`, plus optional helper modules such as `fx.luau` / `levels.luau`), with zero gameplay C/C++ code; all 3D visuals are procedurally generated through the engine's generic `moonlite.*` bindings (unit cubes + PBR materials + UI + particles/lights/procedural SFX), with no external art or audio assets. The polished browser builds in `web/<kit>/` only add a thin WASM runner and HTML/WebAudio shell.
 
-The three polished browser showcases below (and the engine localization subsystem) are fully **bilingual (简体中文 / English)**: switch at runtime with the title-screen chip, the in-game utility-bar language button or the `L` key; each showcase keeps its strings in `scripts/kits/<kit>/locales.luau` and draws Chinese/English canvas text with the engine UI font.
+The four polished browser showcases below (and the engine localization subsystem) are fully **bilingual (简体中文 / English)**: switch at runtime with the title-screen chip, the in-game utility-bar language button or the `L` key; each showcase keeps its strings in `scripts/kits/<kit>/locales.luau` and draws Chinese/English canvas text with the engine UI font.
 
 Every kit provides:
 - A clear core gameplay loop with interactive controls;
@@ -15,11 +15,13 @@ Every kit provides:
 
 ---
 
-## Showcases · WebGPU / WASM
+## Showcases · WebGPU / WebGL2 / WASM
 
-Three starter-kits have been polished into full browser-playable showcases. Each lives in its own folder under [`web/`](web/README.md) (with a thin runner, HTML/WebAudio shell, WASM build script, committed `dist/` bundle, Playwright smoke test and screenshots); see the [web showcase index](web/README.md) ([简体中文](web/README.zh-CN.md)).
+Four starter-kits have been polished into full browser-playable showcases. Each lives in its own folder under [`web/`](web/README.md) (with a thin runner, HTML/WebAudio shell, WASM build script, committed `dist/` bundle, Playwright smoke test and screenshots); see the [web showcase index](web/README.md) ([简体中文](web/README.zh-CN.md)).
 
-All three showcase builds support live **中文 / English** switching (title-screen chip, utility-bar language button, or `L`); append `?lang=zh-CN` or `?lang=en-US` to force the boot language.
+All four builds prefer **WebGPU** and automatically fall back to **WebGL2** (the engine's lite render tier) when WebGPU is unavailable.
+
+All four showcase builds support live **中文 / English** switching (title-screen chip, utility-bar language button, or `L`); append `?lang=zh-CN` or `?lang=en-US` to force the boot language.
 
 ### BLADE ECHO · Action starter-kit
 
@@ -27,7 +29,7 @@ A neon-shrine arena brawler with a 3-hit iai chain, cyclone heavy attack, dash i
 
 ```bash
 python3 -m http.server 8792 --directory web/action/dist
-# open http://127.0.0.1:8792/index.html in a WebGPU browser
+# open http://127.0.0.1:8792/index.html in a WebGPU browser (or any WebGL2 browser)
 ```
 
 ### LANTERN SKYWAY · Platformer starter-kit
@@ -36,7 +38,7 @@ A twilight precision platformer: guide Lumi the lantern fox across three handcra
 
 ```bash
 python3 -m http.server 8793 --directory web/platformer/dist
-# open http://127.0.0.1:8793/index.html in a WebGPU browser
+# open http://127.0.0.1:8793/index.html in a WebGPU browser (or any WebGL2 browser)
 ```
 
 ### STARFORGE PROTOCOL · FPS starter-kit
@@ -45,7 +47,16 @@ A first-person wave arena shooter on an orbital forge platform above a ringed ga
 
 ```bash
 python3 -m http.server 8795 --directory web/fps/dist
-# open http://127.0.0.1:8795/index.html in a WebGPU browser
+# open http://127.0.0.1:8795/index.html in a WebGPU browser (or any WebGL2 browser)
+```
+
+### EMBERDEEP · Roguelike starter-kit
+
+A top-down twin-stick roguelike descent through a procedurally generated crystal vault: every depth rolls a fresh 5×4 room graph (main path plus treasure / rest / shop / elite side rooms), sealed combat rooms open onto a 1-of-3 boon altar, 18 stackable boons build the run, six enemy types (plus elites and erupting ember vents from depth II) guard three two-phase bosses, and a full EMBER gauge unleashes Cataclysm Overdrive. Death reshuffles the vault while each cleared depth leaves a permanent Legacy mark, with S/A/B/C ranking, a minimap, a D-phrygian generative score that transposes down per depth and a polished bilingual HTML shell. Ready-to-serve bundle: [`web/roguelike/dist/`](web/roguelike/dist/); rebuild with `bash web/roguelike/build_wasm.sh`; details in [`web/roguelike/README.md`](web/roguelike/README.md) ([简体中文](web/roguelike/README.zh-CN.md)).
+
+```bash
+python3 -m http.server 8796 --directory web/roguelike/dist
+# open http://127.0.0.1:8796/index.html in a WebGPU browser (or any WebGL2 browser)
 ```
 
 ## 1. Directory Structure
@@ -58,7 +69,8 @@ starter-kits/
 │   ├── README.md / README.zh-CN.md   # Web showcase index
 │   ├── action/                   # BLADE ECHO (ACT): runner, shell, audio, dist, screenshots, README
 │   ├── platformer/               # LANTERN SKYWAY (Platformer): runner, shell, audio, dist, screenshots, README
-│   └── fps/                      # STARFORGE PROTOCOL (FPS): runner, shell, audio, dist, screenshots, README
+│   ├── fps/                      # STARFORGE PROTOCOL (FPS): runner, shell, audio, dist, screenshots, README
+│   └── roguelike/                # EMBERDEEP (Roguelike): runner, shell, audio, dist, screenshots, README
 ├── scripts/
 │   ├── main.luau                 # Dispatch entry: --dev-flag kit=<name>
 │   ├── common/                   # Tiny shared framework for all 19 kits
@@ -72,7 +84,8 @@ starter-kits/
 │       ├── action/                   # ACT — BLADE ECHO (main.luau + fx.luau + locales.luau)
 │       ├── platformer/               # Platformer — LANTERN SKYWAY (main.luau + fx.luau + levels.luau + locales.luau)
 │       ├── fps/                      # FPS — STARFORGE PROTOCOL (main.luau + fx.luau + locales.luau)
-│       └── <16 single-file kits>/    # tps fighting rpg arpg puzzle visual_novel rts tbs moba sim ccg metroidvania roguelike soulslike sandbox battle_royale
+│       ├── roguelike/                # Roguelike — EMBERDEEP (main.luau + data.luau + map.luau + fx.luau + locales.luau)
+│       └── <15 single-file kits>/    # tps fighting rpg arpg puzzle visual_novel rts tbs moba sim ccg metroidvania soulslike sandbox battle_royale
 └── tools/
     ├── run_kit.sh                # Launch a single kit through moonlite_app_runner
     └── test_all.sh               # Headlessly run all 19 kits and verify PASS
@@ -129,7 +142,7 @@ The `MOONLITE_APP_RUNNER` environment variable overrides the default runner path
 ./tools/test_all.sh
 ```
 
-The script runs `moonlite_app_runner starter-kits --dev-flag kit=<kit> --dev-flag autoplay=1 --frames 3600` for each of the 19 kits and checks for the `[selftest] PASS <kit>` marker. Current result:
+The script runs `moonlite_app_runner starter-kits --dev-flag kit=<kit> --dev-flag autoplay=1 --frames 9000` for each of the 19 kits and checks for the `[selftest] PASS <kit>` marker (override the frame budget with `MOONLITE_TEST_FRAMES`). Current result:
 
 ```
   PASS  action         [selftest] PASS action rank=S score=9343 kills=19 max_combo=26 hp=111 time=34.8s
@@ -147,7 +160,7 @@ The script runs `moonlite_app_runner starter-kits --dev-flag kit=<kit> --dev-fla
   PASS  sim            [selftest] PASS sim credits=64 buildings=7 time=12.0s
   PASS  ccg            [selftest] PASS ccg deck=10 hp=3 turns=10 time=4.7s
   PASS  metroidvania   [selftest] PASS metroidvania rooms=4 dash=true deaths=0 time=11.0s
-  PASS  roguelike      [selftest] PASS roguelike floor=3 turns=54 hp=18 atk=14 seed=1337 time=5.0s
+  PASS  roguelike      [selftest] PASS roguelike depth=3/3 rooms=9 kills=58 boons=9 gold=161 time=113.4s rank=S
   PASS  soulslike      [selftest] PASS soulslike deaths=0 flasks=3 souls=231 time=14.4s
   PASS  sandbox        [selftest] PASS sandbox time=30.0s harvested=36 wood=2 stone=5 food=7 deaths=0
   PASS  battle_royale  [selftest] PASS battle_royale kills=7 hp=185 time=4.8s
@@ -199,7 +212,7 @@ Both the Web and SDL3 hosts map the same key set to `moonlite.input()`, and all 
 | Simulation SIM | **Lunar Outpost** | `sim` | 5×5 tile production chain: solar power → miner drills ore → hydroponics grows food → fabricator converts ore+food into launch quota; brownout/missing-input feedback | 1..4 select building, LMB place on an empty tile, RMB cancel |
 | Card Game CCG / DBG | **Starlit Deck** | `ccg` | 3 energy and draw 5 cards per turn; read enemy intents to attack/defend/heal; after each victory pick 1 of 3 card rewards to add to the deck, clear two battles | 1..5 or click cards to play, SPACE/button end turn, 1..3 pick reward |
 | Metroidvania | **Vesper Hollow** | `metroidvania` | Four-room hub: climb platforms in the Atrium to get Aether Dash, unlock the barrier, air-dash across the Gallery abyss to reach the Sanctum altar; HUD shows exploration/ability locks | A/D, SPACE jump, F/Q air dash |
-| Roguelike / Roguelite | **Dungeon of Echoes** | `roguelike` | Seeded 3-floor dungeon generation: turn-based grid movement/bump attacks, enemy turns, healing drops, stairs down, pick 1 of 3 blessings per floor (attack/HP/heal); death restarts with a new seed | WASD/arrow keys move on the grid, 1..3 pick blessing |
+| Roguelike / Roguelite | **Emberdeep** | `roguelike` | Procedural 3-depth vault (spanning-tree room graph): sealed combat rooms, 1-of-3 stackable boons (18 kinds), shop/rest/treasure/elite rooms, 6 enemy types, 3 two-phase bosses, dash i-frames, Cataclysm ultimate, permanent Legacy marks | WASD move, mouse aim, LMB fire, RMB nova, SPACE dash, B cataclysm, 1..3 pick boon |
 | Soulslike | **Ashen Vigil** | `soulslike` | Stamina management: light/heavy attacks drain stamina, roll with i-frames, 3 flasks, Boss red-circle/dash telegraphs with phase-2 speed-up; death resets the Boss at the bonfire | WASD, LMB light, F/Q heavy, SPACE roll, E flask |
 | Sandbox / Survival | **Driftwood Atoll** | `sandbox` | Gather trees/stone/bushes (nodes respawn) → craft stone axe/campfire/shelter → eat berries to hold off hunger, stay near fire at night against cold → survive two nights | WASD, LMB gather, E eat berry, 1 axe, 2 campfire, 3 shelter |
 | Battle Royale | **Last Beacon** | `battle_royale` | 7 AIs brawl with you + a shrinking energy ring; pick up weapons/armor/medkits to power up, take damage outside the ring; be the last one standing | WASD, LMB auto-aim fire at nearest enemy, SPACE dash, walk over supply crates to auto-pick up |
@@ -224,7 +237,7 @@ Both the Web and SDL3 hosts map the same key set to `moonlite.input()`, and all 
 
 ### `ui.luau`
 - `begin(inp)` reads viewport pixels and normalized mouse/click edges; `rect/panel/text/text_shadow/text_width/text_center/text_right/paragraph/wrap/bar/button/header/hint/center_panel`.
-- Canvas text uses the engine UI font: native builds pick a system CJK font when present and WASM builds load the embedded multilingual Noto Sans CJK SC subset (`/moonlite/ui_font.ttf`); `ui.text_width` delegates to `moonlite.measure_text` for accurate UTF-8/CJK centering. The three showcase kits use `common/i18n.luau` + `locales.luau` for live 中文/EN switching; the other 16 kits keep English HUD strings.
+- Canvas text uses the engine UI font: native builds pick a system CJK font when present and WASM builds load the embedded multilingual Noto Sans CJK SC subset (`/moonlite/ui_font.ttf`); `ui.text_width` delegates to `moonlite.measure_text` for accurate UTF-8/CJK centering. The four showcase kits use `common/i18n.luau` + `locales.luau` for live 中文/EN switching; the other 15 kits keep English HUD strings.
 
 ### `test.luau`
 - `init(name)`, `log`, `pass/fail/check`, `watchdog(seconds)`. The success marker format is `[selftest] PASS <kit> <details>`, aggregated by `tools/test_all.sh`.
@@ -249,7 +262,7 @@ While building the starter kits, the following enhancements were made to `moonli
    - Added `engine/localization` (`Localization`: BCP-47 normalization, locale registry, per-locale string catalogs, base-language/fallback resolution, revision counter) and wired it into `MoonLiteEngine` (`EngineConfig::default_locale`, overridable via `--dev-flag locale=<tag>` / `lang=<tag>`).
    - New Luau bindings: `moonlite.register_locale`, `moonlite.load_catalog`, `moonlite.set_locale`, `moonlite.get_locale`, `moonlite.locales`, `moonlite.tr`, plus `moonlite.measure_text` (real-font UTF-8/CJK-aware text width, now used by `ui.text_width`).
    - WASM builds embed a ~1.5 MB Noto Sans CJK SC Medium subset (`engine/render/assets/ui_font.ttf`: ASCII + full GB2312 Hanzi + kit glyphs) at `/moonlite/ui_font.ttf` with dynamic glyph rasterization into a 1024×1024 atlas. Web mouse/touch input now ignores events originating outside `#canvas`, so HTML buttons (language/pause/mute) never leak into gameplay input.
-   - The three showcases share `scripts/common/i18n.luau` + `kits/<kit>/locales.luau` and switch languages live via `L`, the title-screen chip, the utility-bar button or `?lang=`, updating both the HTML shell and Luau canvas HUD.
+   - The four showcases share `scripts/common/i18n.luau` + `kits/<kit>/locales.luau` and switch languages live via `L`, the title-screen chip, the utility-bar button or `?lang=`, updating both the HTML shell and Luau canvas HUD.
 
 ---
 

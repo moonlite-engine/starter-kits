@@ -1,0 +1,738 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <link rel="icon" href="data:," />
+  <title>EMBERDEEP · 烬渊 — MoonLite Engine</title>
+  <script>
+    (function () {
+      var q = null;
+      try { q = new URLSearchParams(location.search).get('lang'); } catch (e) {}
+      var saved = null;
+      try { saved = localStorage.getItem('moonlite.lang'); } catch (e) {}
+      var raw = q || saved || (navigator.language || 'en-US');
+      var lang = String(raw).toLowerCase().indexOf('zh') === 0 ? 'zh-CN' : 'en-US';
+      window.__mlLocale = lang;
+      document.documentElement.lang = lang;
+    })();
+  </script>
+  <style>
+    :root {
+      --void: #070506;
+      --void-2: #120b0a;
+      --panel: rgba(22, 12, 10, 0.74);
+      --ember: #ff8a3c;
+      --ember-deep: #d9481a;
+      --crystal: #7fe9ff;
+      --crystal-deep: #2b9fd0;
+      --gold: #ffd27a;
+      --red: #ff4d5a;
+      --violet: #b48bff;
+      --text: #fff3ea;
+      --muted: #b89a8c;
+      --display: "Cinzel", "Trajan Pro", "Optima", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+      --sans: "Inter", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #050304; color: var(--text); font-family: var(--sans); }
+    body {
+      background:
+        radial-gradient(ellipse 60% 52% at 80% 18%, rgba(255, 138, 60, 0.16), transparent 66%),
+        radial-gradient(ellipse 56% 60% at 10% 86%, rgba(64, 170, 220, 0.14), transparent 70%),
+        #050304;
+    }
+    .stage-wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+    .stage {
+      position: relative;
+      width: min(100vw, calc(100vh * 16 / 9));
+      height: min(100vh, calc(100vw * 9 / 16));
+      container-type: size;
+      overflow: hidden;
+      background: #0a0606;
+      box-shadow: 0 0 8cqw rgba(0, 0, 0, 0.94), 0 0 0 1px rgba(255, 138, 60, 0.14);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    #canvas {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      display: block; outline: none; background: #0a0606;
+      cursor: crosshair;
+    }
+    .film {
+      position: absolute; inset: 0; z-index: 6; pointer-events: none;
+      background: radial-gradient(ellipse 86% 80% at 50% 48%, transparent 54%, rgba(6, 3, 4, 0.66) 100%);
+      mix-blend-mode: multiply;
+    }
+    .grain {
+      position: absolute; inset: -40%; z-index: 7; pointer-events: none; opacity: 0.05;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='0.7'/></svg>");
+      animation: grainShift 1.1s steps(3) infinite;
+    }
+    @keyframes grainShift { 0% { transform: translate(0, 0); } 33% { transform: translate(-2%, 1.5%); } 66% { transform: translate(1.5%, -1%); } 100% { transform: translate(0, 0); } }
+
+    /* ---------- Loading ---------- */
+    #loading {
+      position: absolute; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 1.5cqh; background: radial-gradient(ellipse at 50% 46%, #1c0f0b 0%, #070506 70%);
+      transition: opacity 0.55s ease, visibility 0.55s ease;
+    }
+    #loading.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .load-emblem { position: relative; width: 5.6cqw; height: 5.6cqw; display: grid; place-items: center; margin-bottom: 0.6cqh; }
+    .load-core {
+      width: 1.9cqw; height: 1.9cqw; transform: rotate(45deg);
+      background: linear-gradient(135deg, #fff6e6 0%, #ffb066 42%, #d9481a 100%);
+      box-shadow: 0 0 2.4cqw rgba(255, 138, 60, 0.85), 0 0 5cqw rgba(127, 233, 255, 0.22);
+      animation: corePulse 2.4s ease-in-out infinite;
+    }
+    .load-emblem::before {
+      content: ""; position: absolute; inset: 0; border-radius: 50%;
+      border: 1px dashed rgba(255, 138, 60, 0.46); animation: spin 9s linear infinite;
+    }
+    .load-emblem::after {
+      content: ""; position: absolute; inset: 0.75cqw; border-radius: 50%;
+      border: 1px solid rgba(127, 233, 255, 0.36); animation: spin 5.5s linear infinite reverse;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes corePulse { 0%, 100% { transform: rotate(45deg) scale(0.9); } 50% { transform: rotate(45deg) scale(1.1); } }
+    .load-title { font-family: var(--display); font-size: 1.0cqw; letter-spacing: 0.3em; color: #ffc08a; }
+    .load-sub { font-family: var(--mono); font-size: 0.54cqw; letter-spacing: 0.24em; color: #8c6f63; }
+    .load-bar { width: 18cqw; height: 2px; background: rgba(255, 255, 255, 0.10); overflow: hidden; margin-top: 0.5cqh; }
+    .load-bar span { display: block; height: 100%; width: 42%; background: linear-gradient(90deg, transparent, #ff8a3c, #7fe9ff, transparent); animation: loadSlide 1.25s ease-in-out infinite; }
+    @keyframes loadSlide { 0% { transform: translateX(-110%); } 100% { transform: translateX(260%); } }
+
+    /* ---------- Fatal fallback ---------- */
+    #fatal {
+      position: absolute; inset: 0; z-index: 50; display: none; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; gap: 1.2cqh; padding: 4cqw; background: rgba(8, 4, 5, 0.96);
+    }
+    #fatal.visible { display: flex; }
+    .fatal-badge { font-family: var(--mono); font-size: 0.62cqw; letter-spacing: 0.26em; color: #ff9c8a; border: 1px solid rgba(255, 77, 90, 0.5); padding: 0.35cqw 0.8cqw; border-radius: 99px; }
+    .fatal-title { font-family: var(--display); font-size: 2.4cqw; letter-spacing: 0.14em; color: #ffc08a; }
+    .fatal-msg { font-size: 0.88cqw; color: #f4e2d6; max-width: 44cqw; }
+    .fatal-hint { font-size: 0.72cqw; color: var(--muted); }
+    #fatal code { font-family: var(--mono); color: var(--gold); }
+
+    /* ---------- Title overlay ---------- */
+    #title {
+      position: absolute; inset: 0; z-index: 20; opacity: 0; visibility: hidden;
+      transition: opacity 0.75s ease, visibility 0.75s ease; pointer-events: none;
+    }
+    #title.visible { opacity: 1; visibility: visible; }
+    #title .shade {
+      position: absolute; inset: 0; pointer-events: none;
+      background:
+        linear-gradient(90deg, rgba(8, 4, 5, 0.97) 0%, rgba(14, 8, 7, 0.93) 32%, rgba(16, 9, 8, 0.66) 50%, rgba(16, 9, 8, 0.12) 70%, rgba(16, 9, 8, 0) 86%),
+        linear-gradient(180deg, rgba(8, 4, 5, 0.5) 0%, transparent 22%, transparent 74%, rgba(8, 4, 5, 0.9) 100%);
+    }
+    #title .glow-field {
+      position: absolute; inset: 0; pointer-events: none; opacity: 0.85;
+      background:
+        radial-gradient(circle at 82% 16%, rgba(255, 138, 60, 0.18), transparent 20%),
+        radial-gradient(circle at 66% 74%, rgba(127, 233, 255, 0.11), transparent 26%);
+      animation: fieldBreath 6.5s ease-in-out infinite;
+    }
+    @keyframes fieldBreath { 0%, 100% { opacity: 0.62; } 50% { opacity: 0.95; } }
+    .title-copy {
+      position: absolute; left: 5.2cqw; top: 5.2cqh; bottom: 5.0cqh; width: 54cqw;
+      display: flex; flex-direction: column; z-index: 2;
+    }
+    .brand { display: flex; align-items: center; gap: 0.8cqw; font-family: var(--mono); font-size: 0.6cqw; letter-spacing: 0.24em; color: #ffb98a; text-transform: uppercase; }
+    .brand .gem { width: 0.52cqw; height: 0.52cqw; transform: rotate(45deg); background: linear-gradient(135deg, #fff6e6, #ff8a3c); box-shadow: 0 0 0.9cqw rgba(255, 138, 60, 0.85); }
+    .brand .sep { width: 2.2cqw; height: 1px; background: linear-gradient(90deg, rgba(255, 185, 138, 0.62), transparent); }
+    .brand .thin { color: #9c8074; letter-spacing: 0.2em; }
+
+    .logo-row { display: flex; align-items: flex-end; gap: 1.5cqw; margin-top: 2.0cqh; }
+    .logo {
+      font-family: var(--display); font-weight: 700; font-size: 5.0cqw; line-height: 0.94; letter-spacing: 0.06em;
+      background: linear-gradient(174deg, #fffaf0 4%, #ffd9a8 24%, #ff8a3c 52%, #d9481a 78%, #6e1a14 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      filter: drop-shadow(0 0.4cqw 1.2cqw rgba(255, 110, 40, 0.35));
+      white-space: nowrap;
+    }
+    .seal {
+      writing-mode: vertical-rl; font-family: var(--sans); font-weight: 800; font-size: 0.95cqw; letter-spacing: 0.3em;
+      color: #bfefff; border: 1px solid rgba(127, 233, 255, 0.55); padding: 0.5cqw 0.3cqw;
+      background: rgba(8, 26, 36, 0.45); border-radius: 0.14cqw; margin-bottom: 0.65cqw;
+      box-shadow: 0 0 1.4cqw rgba(127, 233, 255, 0.18); text-shadow: 0 0 0.7cqw rgba(127, 233, 255, 0.45);
+    }
+    .logo-sub {
+      margin-top: 1.0cqh; display: flex; align-items: center; gap: 1.0cqw;
+      font-family: var(--display); font-size: 0.86cqw; letter-spacing: 0.32em; color: #9fe6ff;
+    }
+    .logo-sub .line { width: 2.6cqw; height: 1px; background: linear-gradient(90deg, rgba(159, 230, 255, 0.72), transparent); }
+    .tagline {
+      margin-top: 1.25cqh; font-size: 0.92cqw; line-height: 1.85; letter-spacing: 0.04em;
+      color: rgba(250, 236, 226, 0.9); max-width: 43cqw; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 0.46cqw; margin-top: 1.4cqw; }
+    .chips span {
+      font-family: var(--mono); font-size: 0.54cqw; letter-spacing: 0.1em; text-transform: uppercase;
+      padding: 0.32cqw 0.64cqw; border-radius: 0.16cqw;
+      border: 1px solid rgba(210, 160, 130, 0.24); background: rgba(20, 11, 9, 0.62); color: #d8bfb0;
+      backdrop-filter: blur(6px);
+    }
+    .chips span.ember { border-color: rgba(255, 138, 60, 0.5); color: #ffc79a; }
+    .chips span.crystal { border-color: rgba(127, 233, 255, 0.46); color: #b9f1ff; }
+    .chips span.red { border-color: rgba(255, 77, 90, 0.46); color: #ff9da6; }
+
+    .cta-row { display: flex; align-items: center; gap: 1.5cqw; margin-top: 1.9cqh; }
+    .btn-primary {
+      position: relative; overflow: hidden; pointer-events: auto; cursor: pointer;
+      border: 1px solid rgba(255, 224, 190, 0.85); border-radius: 0.22cqw;
+      display: inline-flex; align-items: center; gap: 1.2cqw; text-align: left;
+      padding: 1.0cqw 1.5cqw 1.0cqw 1.75cqw; min-width: 22cqw;
+      color: #1c0b06; font-family: var(--sans);
+      background: linear-gradient(135deg, #fff4e2 0%, #ffb066 42%, #ff6a3c 100%);
+      box-shadow: 0 0.5cqw 2.2cqw rgba(255, 110, 40, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+    }
+    .btn-primary::before {
+      content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 0.28cqw;
+      background: linear-gradient(180deg, #7fe9ff, #2b9fd0);
+    }
+    .btn-primary::after {
+      content: ""; position: absolute; inset: 0; width: 40%; transform: translateX(-170%) skewX(-24deg);
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.58), transparent);
+      animation: sheen 3.6s ease-in-out infinite;
+    }
+    @keyframes sheen { 0%, 58% { transform: translateX(-170%) skewX(-24deg); } 86%, 100% { transform: translateX(360%) skewX(-24deg); } }
+    .btn-primary:hover:not(:disabled) { transform: translateY(-2px) scale(1.012); box-shadow: 0 0.75cqw 2.8cqw rgba(255, 120, 50, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.78); filter: brightness(1.04); }
+    .btn-primary:active:not(:disabled) { transform: translateY(0) scale(0.996); }
+    .btn-primary:disabled { filter: grayscale(0.55) brightness(0.58); cursor: wait; opacity: 0.7; }
+    .btn-primary:disabled::after { animation: none; }
+    .btn-main { display: block; font-weight: 900; font-size: 1.0cqw; letter-spacing: 0.14em; line-height: 1.28; padding-left: 0.35cqw; }
+    .btn-sub { display: block; font-family: var(--mono); font-size: 0.43cqw; letter-spacing: 0.13em; line-height: 1.4; opacity: 0.8; margin-top: 0.14cqw; padding-left: 0.35cqw; }
+    .btn-arrow { margin-left: auto; font-size: 1.5cqw; font-weight: 300; line-height: 1; }
+
+    .status-line { display: flex; align-items: center; gap: 0.55cqw; margin-top: 1.15cqh; font-size: 0.6cqw; letter-spacing: 0.1em; color: rgba(200, 176, 164, 0.92); }
+    #status-dot { width: 0.38cqw; height: 0.38cqw; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0.65cqw var(--gold); animation: pulse 1.5s ease-in-out infinite; }
+    #status-dot.ready { background: var(--crystal); box-shadow: 0 0 0.65cqw var(--crystal); animation: none; }
+    #status-dot.error { background: #ff6b74; box-shadow: 0 0 0.65cqw #ff6b74; }
+    @keyframes pulse { 0%, 100% { opacity: 0.45; transform: scale(0.85); } 50% { opacity: 1; transform: scale(1.1); } }
+
+    .title-foot {
+      margin-top: auto; display: flex; align-items: center; gap: 0.9cqw; flex-wrap: wrap;
+      font-size: 0.58cqw; color: rgba(226, 206, 194, 0.8); letter-spacing: 0.04em;
+    }
+    kbd {
+      display: inline-block; font-family: var(--mono); font-size: 0.52cqw; color: #ffd2a8;
+      border: 1px solid rgba(255, 138, 60, 0.34); background: rgba(255, 138, 60, 0.08);
+      border-radius: 0.16cqw; padding: 0.12cqw 0.36cqw; margin-right: 0.24cqw;
+    }
+
+    /* Right-side descent briefing card */
+    .briefing {
+      position: absolute; right: 3.8cqw; bottom: 5.2cqh; width: 27.2cqw; z-index: 2;
+      padding: 1.1cqw 1.3cqw 1.0cqw; border-radius: 0.3cqw;
+      background: linear-gradient(160deg, rgba(28, 16, 13, 0.78), rgba(12, 7, 6, 0.64));
+      border: 1px solid rgba(255, 160, 100, 0.24); backdrop-filter: blur(14px);
+      box-shadow: 0 1.1cqw 3.2cqw rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    }
+    .briefing::before, .briefing::after {
+      content: ""; position: absolute; width: 0.7cqw; height: 0.7cqw; border: 1px solid rgba(255, 138, 60, 0.82);
+    }
+    .briefing::before { left: -1px; top: -1px; border-right: none; border-bottom: none; }
+    .briefing::after { right: -1px; bottom: -1px; border-left: none; border-top: none; }
+    .brief-head {
+      display: flex; align-items: baseline; justify-content: space-between; padding-bottom: 0.58cqw;
+      border-bottom: 1px solid rgba(255, 138, 60, 0.2);
+      font-family: var(--display); font-size: 0.82cqw; font-weight: 700; letter-spacing: 0.12em; color: #ffc08a;
+    }
+    .brief-head span { font-family: var(--mono); font-size: 0.46cqw; font-weight: 400; letter-spacing: 0.16em; color: rgba(196, 172, 160, 0.82); }
+    .brief-list { list-style: none; }
+    .brief-list li { display: flex; gap: 0.7cqw; padding: 0.46cqw 0; border-bottom: 1px solid rgba(210, 170, 150, 0.10); }
+    .brief-list li:last-child { border-bottom: none; padding-bottom: 0.15cqw; }
+    .brief-list b { font-family: var(--mono); font-weight: 500; font-size: 0.66cqw; color: var(--ember); min-width: 1.5cqw; padding-top: 0.04cqw; }
+    .brief-list strong { display: block; font-size: 0.76cqw; letter-spacing: 0.08em; color: #fff2e6; margin-bottom: 0.12cqw; }
+    .brief-list p { font-size: 0.59cqw; line-height: 1.48; color: rgba(226, 206, 194, 0.86); }
+    .brief-list li.boss b { color: #ff6b74; }
+    .brief-list li.boss strong { color: #ffd2d6; }
+    .brief-foot { margin-top: 0.24cqw; font-family: var(--mono); font-size: 0.46cqw; letter-spacing: 0.1em; color: rgba(196, 172, 160, 0.78); }
+    .side-mark {
+      position: absolute; right: 1.15cqw; top: 10cqh; writing-mode: vertical-rl;
+      font-family: var(--sans); font-size: 0.7cqw; letter-spacing: 0.5em; color: rgba(255, 138, 60, 0.34); z-index: 2;
+    }
+
+    /* ---------- In-game utility bar ---------- */
+    #util-bar {
+      position: absolute; right: 1.8cqw; top: 2.0cqh; display: flex; gap: 0.5cqw; z-index: 25;
+      opacity: 0; pointer-events: none; transition: opacity 0.35s ease;
+    }
+    #util-bar.visible { opacity: 1; pointer-events: auto; }
+    #util-bar.visible button { pointer-events: auto; }
+    #util-bar button {
+      pointer-events: none; cursor: pointer; width: 2.3cqw; height: 2.3cqw; border-radius: 0.3cqw;
+      border: 1px solid rgba(255, 170, 120, 0.32); background: rgba(18, 10, 8, 0.7); color: #fff0e2;
+      display: grid; place-items: center; backdrop-filter: blur(8px);
+      transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+    }
+    #util-bar button:hover { background: rgba(52, 26, 18, 0.88); border-color: rgba(255, 138, 60, 0.7); transform: translateY(-1px); }
+    #util-bar button.off { color: #8c6f63; border-color: rgba(160, 130, 118, 0.24); }
+    #util-bar svg { width: 0.95cqw; height: 0.95cqw; display: block; }
+
+    /* ---------- Language switch ---------- */
+    #title .lang-chip {
+      position: absolute; right: 2.4cqw; top: 2.8cqh; z-index: 40; pointer-events: auto; cursor: pointer;
+      min-width: 3.0cqw; height: 2.0cqw; padding: 0 0.7cqw; border-radius: 99px;
+      border: 1px solid rgba(255, 170, 120, 0.38); background: rgba(18, 10, 8, 0.74); color: #ffe6d2;
+      font-family: var(--mono); font-size: 0.58cqw; letter-spacing: 0.1em; line-height: 1;
+      display: inline-flex; align-items: center; justify-content: center;
+      backdrop-filter: blur(8px); transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+    }
+    #title .lang-chip:hover { background: rgba(52, 26, 18, 0.9); border-color: rgba(255, 138, 60, 0.72); transform: translateY(-1px); }
+    #util-bar button.btn-lang {
+      width: auto; min-width: 2.3cqw; padding: 0 0.5cqw; border-radius: 99px;
+      font-family: var(--mono); font-size: 0.54cqw; letter-spacing: 0.06em; line-height: 1;
+    }
+
+    @media (max-width: 760px) {
+      .briefing, .side-mark { display: none; }
+      .title-copy { width: 82cqw; }
+    }
+  </style>
+</head>
+<body>
+  <div class="stage-wrap">
+    <div class="stage" id="stage">
+      <canvas id="canvas" width="1280" height="720" tabindex="0"></canvas>
+      <div class="film"></div>
+      <div class="grain"></div>
+
+      <!-- Loading screen -->
+      <div id="loading">
+        <div class="load-emblem"><div class="load-core"></div></div>
+        <div class="load-title" data-en="KINDLING THE VAULT" data-zh="点燃深渊中">点燃深渊中</div>
+        <div class="load-sub">WEBGPU · WEBGL2 · LUAU · MOONLITE ENGINE</div>
+        <div class="load-bar"><span></span></div>
+      </div>
+
+      <!-- Fatal fallback -->
+      <div id="fatal">
+        <div class="fatal-badge" data-en="RENDERER OFFLINE" data-zh="渲染器离线">RENDERER OFFLINE</div>
+        <div class="fatal-title" data-en="WEBGPU / WEBGL2 REQUIRED" data-zh="需要 WebGPU / WebGL2">WEBGPU / WEBGL2 REQUIRED</div>
+        <div class="fatal-msg" id="fatal-msg" data-en="This vault needs a WebGPU- or WebGL2-capable browser." data-zh="此深渊需要支持 WebGPU 或 WebGL2 的浏览器。">此深渊需要支持 WebGPU 或 WebGL2 的浏览器。</div>
+        <div class="fatal-hint" data-en-html="Try Chrome / Edge 113+ for WebGPU, or any browser with WebGL2 enabled." data-zh-html="请使用支持 WebGPU 的 Chrome / Edge 113+，或启用 WebGL2 的浏览器。">请使用支持 WebGPU 的 Chrome / Edge 113+，或启用 WebGL2 的浏览器。</div>
+      </div>
+
+      <!-- Title overlay -->
+      <div id="title">
+        <div class="glow-field"></div>
+        <div class="shade"></div>
+        <div class="title-copy">
+          <div class="brand">
+            <span class="gem"></span>
+            <span>MOONLITE ENGINE</span>
+            <span class="sep"></span>
+            <span class="thin" data-en="ROGUELIKE STARTER KIT" data-zh="肉鸽 STARTER KIT">ROGUELIKE STARTER KIT</span>
+          </div>
+          <div class="logo-row">
+            <div class="logo">EMBERDEEP</div>
+            <div class="seal">烬渊</div>
+          </div>
+          <div class="logo-sub"><span class="line"></span><span data-en="C I N D E R   D E S C E N T" data-zh="余 烬 · 下 潜">余 烬 · 下 潜</span><span class="line" style="transform:scaleX(-1)"></span></div>
+          <div class="tagline" data-en="Three depths of crystal vault, reshuffled every run. Seal a room, stack boons into a build, break the depth boss and step into the sigil to descend. Dash through telegraphs, bank your ember and unleash Cataclysm — die, and the vault reshuffles while a Legacy mark stays with you." data-zh="三层晶窟深渊，每次轮回都会重排。封锁房间、清空敌人、叠加赐福构筑，击破层主后踏入法阵继续下潜。冲刺穿过预警圈，攒满余烬释放灾变——死亡会重排地窟，但 Legacy 印记将永久保留。">
+            三层晶窟深渊，每次轮回都会重排。封锁房间、清空敌人、叠加赐福构筑，击破层主后踏入法阵继续下潜。冲刺穿过预警圈，攒满余烬释放灾变——死亡会重排地窟，但 Legacy 印记将永久保留。
+          </div>
+          <div class="chips">
+            <span class="ember" data-en="18 STACKABLE BOONS" data-zh="18 种可叠层赐福">18 种可叠层赐福</span>
+            <span class="crystal" data-en="PROCEDURAL MAPS · 3 DEPTHS" data-zh="程序化地图 · 3 层">程序化地图 · 3 层</span>
+            <span data-en="DASH I-FRAMES" data-zh="冲刺无敌帧">冲刺无敌帧</span>
+            <span class="red" data-en="3 BOSSES · 2 PHASES" data-zh="3 位首领 · 双阶段">3 位首领 · 双阶段</span>
+          </div>
+          <div class="cta-row">
+            <button type="button" id="btn-start" class="btn-primary" disabled>
+              <span>
+                <span class="btn-main" data-en="DESCEND INTO THE EMBERDEEP" data-zh="开始下潜">开始下潜</span>
+                <span class="btn-sub" data-en="CLICK TO DESCEND · MOUSE AIMS, NO POINTER LOCK" data-zh="点击下潜 · 鼠标瞄准，无需锁定指针">点击下潜 · 鼠标瞄准，无需锁定指针</span>
+              </span>
+              <span class="btn-arrow">&#8594;</span>
+            </button>
+          </div>
+          <div class="status-line"><span id="status-dot"></span><span id="status-text" data-en="Kindling the vault…" data-zh="正在点燃深渊 · KINDLING THE VAULT">正在点燃深渊 · KINDLING THE VAULT</span></div>
+          <div class="title-foot">
+            <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span data-en="Move" data-zh="移动">移动</span></span>
+            <span><kbd data-en="MOUSE" data-zh="鼠标">鼠标</kbd><span data-en="Aim" data-zh="瞄准">瞄准</span> · <kbd data-en="LMB" data-zh="左键">左键</kbd><span data-en="Fire" data-zh="射击">射击</span></span>
+            <span><kbd data-en="RMB" data-zh="右键">右键</kbd><span data-en="Nova" data-zh="新星">新星</span></span>
+            <span><kbd>SPACE</kbd><span data-en="Dash" data-zh="冲刺">冲刺</span></span>
+            <span><kbd>B</kbd><span data-en="Cataclysm" data-zh="灾变">灾变</span></span>
+            <span><kbd>TAB</kbd><span data-en="Pause" data-zh="暂停">暂停</span></span>
+            <span><kbd>L</kbd><span data-en="Language" data-zh="语言">语言</span></span>
+          </div>
+        </div>
+
+        <div class="briefing">
+          <div class="brief-head"><b data-en="THE DESCENT" data-zh="下潜路线">下潜路线</b> <span data-en="3 DEPTHS" data-zh="3 层">3 层</span></div>
+          <ul class="brief-list">
+            <li>
+              <b>01</b>
+              <div><strong data-en="CINDER HALLS · CINDER WARDEN" data-zh="余烬回廊 · 熔炉典狱官">余烬回廊 · 熔炉典狱官</strong>
+                <p data-en="Mites swarm, spitters lob prism orbs, chargers telegraph a lane. Learn the dash." data-zh="烬螨成群、晶吐者抛射棱晶弹、冲锋者先亮预警线。先学会冲刺。">烬螨成群、晶吐者抛射棱晶弹、冲锋者先亮预警线。先学会冲刺。</p></div>
+            </li>
+            <li>
+              <b>02</b>
+              <div><strong data-en="RIME VAULT · RIME MATRIARCH" data-zh="霜晶穹窖 · 霜冠主母">霜晶穹窖 · 霜冠主母</strong>
+                <p data-en="Ember vents erupt on a cycle and elite guards join the waves. Keep moving." data-zh="余烬喷口周期性喷发，精英守卫加入波次。保持移动。">余烬喷口周期性喷发，精英守卫加入波次。保持移动。</p></div>
+            </li>
+            <li class="boss">
+              <b>03</b>
+              <div><strong data-en="HOLLOW SANCTUM · THE HOLLOW REGENT" data-zh="空冕圣所 · 空冕君王">空冕圣所 · 空冕君王</strong>
+                <p data-en="Shades blink, wardens slam, and the Regent weaves beams with spiral volleys. Two phases." data-zh="虚影闪现、典狱重卫砸地，君王以光束与螺旋弹幕编织杀阵。双阶段。">虚影闪现、典狱重卫砸地，君王以光束与螺旋弹幕编织杀阵。双阶段。</p></div>
+            </li>
+          </ul>
+          <div class="brief-foot" data-en="CLEAR A ROOM → PICK A BOON → BREAK THE BOSS → DESCEND" data-zh="清空房间 → 三选一赐福 → 击破首领 → 踏入法阵">清空房间 → 三选一赐福 → 击破首领 → 踏入法阵</div>
+        </div>
+        <div class="side-mark" data-en="EMBERDEEP" data-zh="烬 渊">烬 渊</div>
+        <button type="button" id="btn-lang-title" class="lang-chip" data-en-title="Switch language (L)" data-zh-title="切换语言 (L)" data-en-aria="Switch language" data-zh-aria="切换语言">EN</button>
+      </div>
+
+      <!-- In-game utility bar -->
+      <div id="util-bar">
+        <button type="button" id="btn-pause" title="Pause / Resume (Tab / Esc)" aria-label="Pause" data-en-title="Pause / Resume (Tab / Esc)" data-zh-title="暂停 / 继续 (Tab / Esc)" data-en-aria="Pause" data-zh-aria="暂停">
+          <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+        </button>
+        <button type="button" id="btn-mute" title="Mute / Unmute (M)" aria-label="Mute" data-en-title="Mute / Unmute (M)" data-zh-title="静音 / 取消静音 (M)" data-en-aria="Mute" data-zh-aria="静音">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 9h3l4-3.5v13L7 15H4z"/><path class="mute-wave" d="M15 9.2c1.5 1.4 1.5 4.2 0 5.6"/><path class="mute-wave" d="M17.8 6.6c3 2.8 3 8 0 10.8"/>
+          </svg>
+        </button>
+        <button type="button" id="btn-full" title="Fullscreen" aria-label="Fullscreen" data-en-title="Fullscreen" data-zh-title="全屏" data-en-aria="Fullscreen" data-zh-aria="全屏">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>
+          </svg>
+        </button>
+        <button type="button" id="btn-lang" class="btn-lang" data-en-title="Switch language (L)" data-zh-title="切换语言 (L)" data-en-aria="Switch language" data-zh-aria="切换语言">EN</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="ember_audio.js"></script>
+  <script>
+    var Module = {
+      canvas: document.getElementById('canvas'),
+      print: function (text) { handleEngineLog(text, false); },
+      printErr: function (text) { handleEngineLog(text, true); },
+    };
+
+    function handleEngineLog(text, isErr) {
+      if (typeof text === 'string') {
+        // Engine/Luau log lines carry a [MoonLite][INFO][Luau] prefix; match markers anywhere.
+        const stateMatch = text.match(/\[state\]\s+([0-9A-Za-z_|]+)/);
+        if (stateMatch) {
+          if (window.__emberOnState) window.__emberOnState(stateMatch[1]);
+          return;
+        }
+        const sfxMatch = text.match(/\[sfx\]\s+([a-z_]+)/);
+        if (sfxMatch) {
+          if (window.EmberAudio) window.EmberAudio.sfx(sfxMatch[1]);
+          return;
+        }
+        const roomMatch = text.match(/\[room\]\s+([a-z_]+)\s+(\d+)/);
+        if (roomMatch) {
+          window.__emberRoom = { type: roomMatch[1], depth: parseInt(roomMatch[2], 10) || 1 };
+          return;
+        }
+        const resultMatch = text.match(/\[result\]\s+([a-z]+)/);
+        if (resultMatch) {
+          window.__emberResult = resultMatch[1];
+          return;
+        }
+      }
+      if (isErr) console.warn('[Emberdeep]', text);
+      else console.log('[Emberdeep]', text);
+    }
+
+    (function () {
+      const canvas = document.getElementById('canvas');
+      const stage = document.getElementById('stage');
+      const loading = document.getElementById('loading');
+      const title = document.getElementById('title');
+      const fatal = document.getElementById('fatal');
+      const fatalMsg = document.getElementById('fatal-msg');
+      const statusText = document.getElementById('status-text');
+      const statusDot = document.getElementById('status-dot');
+      const btnStart = document.getElementById('btn-start');
+      const btnPause = document.getElementById('btn-pause');
+      const btnMute = document.getElementById('btn-mute');
+      const btnFull = document.getElementById('btn-full');
+      const utilBar = document.getElementById('util-bar');
+      const btnLang = document.getElementById('btn-lang');
+      const btnLangTitle = document.getElementById('btn-lang-title');
+
+      let ready = false;
+      let started = false;
+      let paused = false;
+      let muted = false;
+      const gameState = { mode: 'title', paused: false, depth: 1, room: 'none' };
+      window.__emberBackend = 'none';
+      window.__emberGameState = gameState;
+      window.__emberUiState = function () {
+        return { started: started, paused: paused, muted: muted };
+      };
+
+      const autoplayMode = (function () {
+        try { return new URLSearchParams(location.search).has('autoplay'); } catch (e) { return false; }
+      })();
+
+      const I18N = {
+        'zh-CN': {
+          docTitle: 'EMBERDEEP · 烬渊 — MoonLite Engine',
+          statusInit: '正在点燃深渊 · KINDLING THE VAULT',
+          statusAuto: '自动演示中 · AUTOPLAY',
+          statusReady: '深渊已就绪 · 点击下潜',
+          statusError: '渲染器未就绪 · WebGPU / WebGL2 不可用',
+          fatalDefault: 'WebGPU / WebGL2 初始化失败。',
+          fatalTimeout: '等待 WebGPU / WebGL2 渲染器超时。',
+          langSwitch: 'EN',
+        },
+        'en-US': {
+          docTitle: 'EMBERDEEP — MoonLite Engine',
+          statusInit: 'Kindling the vault…',
+          statusAuto: 'AUTOPLAY DEMO',
+          statusReady: 'Vault ready · Click to descend',
+          statusError: 'Renderer offline · WebGPU / WebGL2 unavailable',
+          fatalDefault: 'WebGPU / WebGL2 initialization failed.',
+          fatalTimeout: 'Timed out while waiting for the WebGPU / WebGL2 renderer.',
+          langSwitch: '中文',
+        },
+      };
+      let lang = window.__mlLocale === 'zh-CN' ? 'zh-CN' : 'en-US';
+      let statusKey = 'statusInit';
+      let statusCls = '';
+
+      function L(key) {
+        return (I18N[lang] && I18N[lang][key]) || I18N['en-US'][key] || key;
+      }
+
+      function applyDom() {
+        document.querySelectorAll('[data-en]').forEach(function (el) {
+          const v = lang === 'zh-CN' ? el.getAttribute('data-zh') : el.getAttribute('data-en');
+          if (v != null) el.textContent = v;
+        });
+        document.querySelectorAll('[data-en-html]').forEach(function (el) {
+          const v = lang === 'zh-CN' ? el.getAttribute('data-zh-html') : el.getAttribute('data-en-html');
+          if (v != null) el.innerHTML = v;
+        });
+        document.querySelectorAll('[data-en-title]').forEach(function (el) {
+          el.title = lang === 'zh-CN' ? el.getAttribute('data-zh-title') : el.getAttribute('data-en-title');
+        });
+        document.querySelectorAll('[data-en-aria]').forEach(function (el) {
+          el.setAttribute('aria-label', lang === 'zh-CN' ? el.getAttribute('data-zh-aria') : el.getAttribute('data-en-aria'));
+        });
+        document.title = L('docTitle');
+        statusText.textContent = L(statusKey);
+        statusDot.className = statusCls;
+        if (btnLang) btnLang.textContent = L('langSwitch');
+        if (btnLangTitle) btnLangTitle.textContent = L('langSwitch');
+      }
+
+      function setLang(next, opts) {
+        lang = String(next).toLowerCase().indexOf('zh') === 0 ? 'zh-CN' : 'en-US';
+        window.__mlLocale = lang;
+        document.documentElement.lang = lang;
+        try { localStorage.setItem('moonlite.lang', lang); } catch (e) {}
+        applyDom();
+        if (!opts || opts.notify !== false) {
+          try {
+            if (typeof Module !== 'undefined' && typeof Module.ccall === 'function') {
+              Module.ccall('ember_set_locale', null, ['string'], [lang]);
+            }
+          } catch (e) { console.warn(e); }
+        }
+      }
+
+      function toggleLang() { setLang(lang === 'zh-CN' ? 'en-US' : 'zh-CN'); }
+
+      function setStatus(key, cls) {
+        statusKey = key || 'statusInit';
+        statusCls = cls || '';
+        statusText.textContent = L(statusKey);
+        statusDot.className = statusCls;
+      }
+
+      function syncPaused(next) {
+        if (paused === next) return;
+        paused = next;
+        stage.classList.toggle('paused', paused);
+        if (window.EmberAudio) window.EmberAudio.setPaused(paused);
+        btnPause.classList.toggle('off', paused);
+        btnPause.innerHTML = paused
+          ? '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5l12 7-12 7z"/></svg>'
+          : '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
+      }
+
+      window.__emberFatal = function (msg) {
+        loading.classList.add('hidden');
+        title.classList.remove('visible');
+        fatalMsg.textContent = msg || L('fatalDefault');
+        fatal.classList.add('visible');
+        setStatus('statusError', 'error');
+        console.error('[Emberdeep] fatal:', msg);
+      };
+
+      function musicPhase(mode, room) {
+        if (mode === 'victory') return 'victory';
+        if (mode === 'dead' || mode === 'title') return 'title';
+        if (mode === 'choice' || mode === 'shop') return 'calm';
+        if (room === 'boss') return 'boss';
+        if (room === 'combat' || room === 'elite') return 'combat';
+        return 'calm';
+      }
+
+      window.__emberOnState = function (payload) {
+        const parts = payload.split('|');
+        const mode = parts[0] || 'title';
+        const p = parts[1] === 'true';
+        const depth = parseInt(parts[2] || '1', 10) || 1;
+        const room = parts[3] || 'none';
+        gameState.mode = mode;
+        gameState.paused = p;
+        gameState.depth = depth;
+        gameState.room = room;
+        if (window.EmberAudio) {
+          window.EmberAudio.setDepth(depth);
+          window.EmberAudio.setPhase(musicPhase(mode, room));
+        }
+        if (mode === 'playing') {
+          if (paused !== p) syncPaused(p);
+        } else if (paused) {
+          syncPaused(false);
+        }
+      };
+
+      window.__emberReady = function () {
+        if (ready) return;
+        ready = true;
+        loading.classList.add('hidden');
+        if (autoplayMode) {
+          started = true;
+          gameState.mode = 'playing';
+          stage.classList.add('playing');
+          utilBar.classList.add('visible');
+          btnStart.disabled = true;
+          setStatus('statusAuto', 'ready');
+          if (window.EmberAudio) window.EmberAudio.setPhase('combat');
+          canvas.focus();
+          return;
+        }
+        title.classList.add('visible');
+        btnStart.disabled = false;
+        setStatus('statusReady', 'ready');
+      };
+
+      function startGame() {
+        if (!ready || started) return;
+        started = true;
+        gameState.mode = 'playing';
+        paused = false;
+        stage.classList.add('playing');
+        stage.classList.remove('paused');
+        title.classList.remove('visible');
+        utilBar.classList.add('visible');
+        btnStart.disabled = true;
+        if (window.EmberAudio) {
+          window.EmberAudio.start();
+          window.EmberAudio.setPhase('combat');
+        }
+        try {
+          if (Module && typeof Module._ember_start === 'function') Module._ember_start();
+        } catch (e) { console.warn(e); }
+        canvas.focus();
+      }
+
+      function togglePause(force) {
+        if (!started || gameState.mode !== 'playing') return;
+        const next = (typeof force === 'boolean') ? force : !paused;
+        if (next === paused) return;
+        syncPaused(next);
+        try {
+          if (Module && typeof Module._ember_toggle_pause === 'function') Module._ember_toggle_pause();
+        } catch (e) {}
+        if (window.EmberAudio) window.EmberAudio.sfx('click');
+        if (!paused) canvas.focus();
+      }
+
+      function toggleMute() {
+        muted = !muted;
+        btnMute.classList.toggle('off', muted);
+        if (window.EmberAudio) window.EmberAudio.setMuted(muted);
+        try {
+          if (Module && typeof Module._ember_toggle_mute === 'function') Module._ember_toggle_mute();
+        } catch (e) {}
+        document.querySelectorAll('.mute-wave').forEach(function (w) { w.style.display = muted ? 'none' : ''; });
+        if (!muted && window.EmberAudio) window.EmberAudio.sfx('click');
+      }
+
+      function toggleFullscreen() {
+        try {
+          if (!document.fullscreenElement) {
+            const target = document.documentElement;
+            if (target.requestFullscreen) target.requestFullscreen().catch(function () {});
+          } else if (document.exitFullscreen) {
+            document.exitFullscreen().catch(function () {});
+          }
+        } catch (e) {}
+      }
+
+      btnStart.addEventListener('click', startGame);
+      btnPause.addEventListener('click', function () { togglePause(); });
+      btnMute.addEventListener('click', toggleMute);
+      btnFull.addEventListener('click', toggleFullscreen);
+      if (btnLang) btnLang.addEventListener('click', function (e) { e.stopPropagation(); toggleLang(); });
+      if (btnLangTitle) btnLangTitle.addEventListener('click', function (e) { e.stopPropagation(); toggleLang(); });
+      stage.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+      window.addEventListener('keydown', function (e) {
+        if (e.repeat) return;
+        if (e.code === 'KeyL') {
+          e.preventDefault();
+          toggleLang();
+          return;
+        }
+        if (!started) {
+          if ((e.code === 'Enter' || e.code === 'Space') && ready) {
+            e.preventDefault();
+            startGame();
+          }
+          return;
+        }
+        if (e.code === 'Tab' || e.code === 'F1') {
+          // The game owns Tab / F1 as its pause key; keep the browser from stealing focus.
+          e.preventDefault();
+          return;
+        }
+        if (e.code === 'Escape' || e.code === 'KeyP') {
+          e.preventDefault();
+          togglePause();
+        } else if (e.code === 'KeyM') {
+          e.preventDefault();
+          toggleMute();
+        } else if (e.code === 'KeyR') {
+          if (gameState.mode === 'playing' && paused) {
+            togglePause(false);
+          } else if (gameState.mode === 'victory' || gameState.mode === 'dead') {
+            try {
+              if (Module && typeof Module._ember_restart === 'function') Module._ember_restart();
+            } catch (err) {}
+          }
+        }
+      });
+
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden && started && gameState.mode === 'playing' && !paused) togglePause(true);
+      });
+
+      applyDom();
+
+      // Safety timeout if the wasm never starts the WebGPU/WebGL2 frame loop.
+      setTimeout(function () {
+        if (!ready && !fatal.classList.contains('visible')) {
+          window.__emberFatal(L('fatalTimeout'));
+        }
+      }, 20000);
+    })();
+  </script>
+  <script src="moonlite_emberdeep.js"></script>
+</body>
+</html>

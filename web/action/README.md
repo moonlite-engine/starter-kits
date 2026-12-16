@@ -27,13 +27,13 @@ English | [简体中文](README.zh-CN.md)
 ## 2. Play It
 
 ```bash
-# WebGPU requires a secure context (http://127.0.0.1 or https)
+# WebGPU requires a secure context; WebGL2 fallback works on http://127.0.0.1 or https
 python3 -m http.server 8792 --directory web/action/dist
-# Open http://127.0.0.1:8792/index.html in a WebGPU-capable browser
+# Open http://127.0.0.1:8792/index.html in a WebGPU-capable browser (or any WebGL2 browser)
 ```
 
-- Requires a desktop browser with WebGPU support (Chrome / Edge 113+; local Chromium can use `--enable-unsafe-webgpu --ignore-gpu-blocklist --enable-features=Vulkan`).
-- Without WebGPU the page shows a friendly fallback message (`#fatal`).
+- Prefers **WebGPU** (Chrome / Edge 113+; local Chromium can use `--enable-unsafe-webgpu --ignore-gpu-blocklist --enable-features=Vulkan`) and automatically falls back to **WebGL2** (engine lite render tier) when WebGPU is unavailable.
+- Without WebGPU or WebGL2 the page shows a friendly fallback message (`#fatal`).
 - Headless logic check: `node web/action/dist/moonlite_blade_echo.js` runs the embedded Luau autoplay and prints `[selftest] PASS action ...`.
 - Debug / auto-demo mode: append `?autoplay=1` to the URL (e.g. `http://127.0.0.1:8792/index.html?autoplay=1`); the autopilot plays through the full run and is used for screenshots and smoke tests.
 - Language: switch 简体中文 / English with the title-screen chip (top-right), the in-game utility-bar **中文 / EN** button, or the `L` key. The choice is stored in `localStorage` and sent to the engine via `blade_set_locale`, so the HTML shell and Luau canvas HUD (waves, banners, pause/result cards) switch live. Append `?lang=zh-CN` or `?lang=en-US` to choose at boot.

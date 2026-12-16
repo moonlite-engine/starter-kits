@@ -30,13 +30,13 @@ English | [简体中文](README.zh-CN.md)
 ## 2. Play It
 
 ```bash
-# WebGPU requires a secure context (http://127.0.0.1 or https)
+# WebGPU requires a secure context; WebGL2 fallback works on http://127.0.0.1 or https
 python3 -m http.server 8795 --directory web/fps/dist
-# open http://127.0.0.1:8795/index.html in a WebGPU browser
+# open http://127.0.0.1:8795/index.html in a WebGPU browser (or any WebGL2 browser)
 ```
 
-- Requires a WebGPU-capable desktop browser (Chrome / Edge 113+; local Chromium with `--enable-unsafe-webgpu --ignore-gpu-blocklist --enable-features=Vulkan`).
-- Without WebGPU the page shows a friendly fallback (`#fatal`).
+- Prefers **WebGPU** (Chrome / Edge 113+; local Chromium with `--enable-unsafe-webgpu --ignore-gpu-blocklist --enable-features=Vulkan`) and automatically falls back to **WebGL2** (engine lite render tier) when WebGPU is unavailable.
+- Without WebGPU or WebGL2 the page shows a friendly fallback (`#fatal`).
 - After clicking **DEPLOY TO THE FORGE**, click once on the canvas to lock the mouse pointer (click again if you released it). Pressing `Esc` releases the pointer and pauses the run.
 - Headless logic check: `node web/fps/dist/moonlite_starforge.js` (runs the embedded Luau autoplay and prints `[selftest] PASS fps ...`).
 - Auto demo / screenshots: append `?autoplay=1` (`http://127.0.0.1:8795/index.html?autoplay=1`) — the autopilot clears all four waves including the boss.

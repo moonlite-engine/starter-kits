@@ -30,13 +30,13 @@
 ## 2. 直接游玩
 
 ```bash
-# WebGPU 需要安全上下文（http://127.0.0.1 或 https）
+# WebGPU 需要安全上下文；WebGL2 回退在 http://127.0.0.1 或 https 下均可
 python3 -m http.server 8795 --directory web/fps/dist
-# 浏览器打开 http://127.0.0.1:8795/index.html
+# 浏览器打开 http://127.0.0.1:8795/index.html（任意支持 WebGL2 的浏览器也可）
 ```
 
-- 需要支持 WebGPU 的桌面浏览器（Chrome / Edge 113+；本地 Chromium 可用 `--enable-unsafe-webgpu --ignore-gpu-blocklist --enable-features=Vulkan` 启动）。
-- 无 WebGPU 时页面会显示友好提示（`#fatal`）。
+- 优先使用 **WebGPU**（Chrome / Edge 113+；本地 Chromium 可用 `--enable-unsafe-webgpu --ignore-gpu-blocklist --enable-features=Vulkan` 启动），WebGPU 不可用时自动回退到 **WebGL2**（引擎 lite 渲染档）。
+- 两者都不可用时页面会显示友好提示（`#fatal`）。
 - 点击 **DEPLOY TO THE FORGE** 后，再点击一次画面即可锁定鼠标指针（释放后再点一次重新锁定）；按 `Esc` 会释放指针并暂停游戏。
 - 无头逻辑检查：`node web/fps/dist/moonlite_starforge.js`（运行内嵌 Luau autoplay 并输出 `[selftest] PASS fps ...`）。
 - 自动演示/截图：在 URL 后加 `?autoplay=1`（`http://127.0.0.1:8795/index.html?autoplay=1`），自动驾驶会打完四波含 Boss。

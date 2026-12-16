@@ -1,10 +1,12 @@
-# Web Showcases — WebGPU / WASM
+# Web Showcases — WebGPU / WebGL2 / WASM
 
 English | [简体中文](README.zh-CN.md)
 
 Ready-to-play browser builds of polished MoonLite starter-kits. Each showcase keeps its gameplay in pure Luau under `scripts/kits/<kit>/`, while the thin C++ runner, HTML shell, generative WebAudio soundtrack, WASM build script, Playwright smoke probe, committed `dist/` bundle and screenshots live in their own `web/<kit>/` folder.
 
-All three showcases are **bilingual (简体中文 / English)**. Switch languages with the title-screen **中文 / EN** chip, the in-game utility-bar language button, or the **`L`** key; the choice is saved in `localStorage` and sent to the engine so both the DOM shell and Luau canvas UI switch live. Append `?lang=zh-CN` or `?lang=en-US` to choose at boot.
+All four builds prefer **WebGPU** and automatically fall back to **WebGL2** (the engine's lite render tier) when WebGPU is unavailable.
+
+All four showcases are **bilingual (简体中文 / English)**. Switch languages with the title-screen **中文 / EN** chip, the in-game utility-bar language button, or the **`L`** key; the choice is saved in `localStorage` and sent to the engine so both the DOM shell and Luau canvas UI switch live. Append `?lang=zh-CN` or `?lang=en-US` to choose at boot.
 
 ## Showcases
 
@@ -13,8 +15,9 @@ All three showcases are **bilingual (简体中文 / English)**. Switch languages
 | `action` | **BLADE ECHO** · 刃影回响 — neon-shrine arena brawler with 3-hit iai chain, Perfect Dodge slow-mo, Echo Storm and a two-phase boss | `python3 -m http.server 8792 --directory web/action/dist` → `http://127.0.0.1:8792/index.html` | [English](action/README.md) · [简体中文](action/README.zh-CN.md) |
 | `platformer` | **LANTERN SKYWAY** · 灯月天阶 — twilight precision platformer with double jump, paper-kite glide, air dash + wisp banishing, 3 handcrafted stages and 24 shards | `python3 -m http.server 8793 --directory web/platformer/dist` → `http://127.0.0.1:8793/index.html` | [English](platformer/README.md) · [简体中文](platformer/README.zh-CN.md) |
 | `fps` | **STARFORGE PROTOCOL** · 星炉协议 — first-person orbital-forge wave shooter with Pulse Rifle / Scatter Cannon, Focus bullet-time, dash i-frames, Overdrive, 4 waves and the two-phase WARDEN-OS boss | `python3 -m http.server 8795 --directory web/fps/dist` → `http://127.0.0.1:8795/index.html` | [English](fps/README.md) · [简体中文](fps/README.zh-CN.md) |
+| `roguelike` | **EMBERDEEP** · 烬渊 — top-down twin-stick roguelike with procedural three-depth vaults, 18 stackable boons, 6 enemy types, 3 two-phase bosses, dash i-frames and a Cataclysm ultimate | `python3 -m http.server 8796 --directory web/roguelike/dist` → `http://127.0.0.1:8796/index.html` | [English](roguelike/README.md) · [简体中文](roguelike/README.zh-CN.md) |
 
-All three builds require a WebGPU-capable desktop browser (Chrome / Edge 113+). Append `?autoplay=1` for the automated demo/test run, `?lang=zh-CN` / `?lang=en-US` to force a language, or run the embedded headless check with `node web/<kit>/dist/<bundle>.js`.
+All four builds require a browser with WebGPU (Chrome / Edge 113+ preferred) or WebGL2: WebGPU is used when available and WebGL2 is the automatic fallback (the roguelike smoke probe explicitly verifies the WebGL2 fallback session). Append `?autoplay=1` for the automated demo/test run, `?lang=zh-CN` / `?lang=en-US` to force a language, or run the embedded headless check with `node web/<kit>/dist/<bundle>.js`.
 
 ## Localization Support
 
@@ -34,7 +37,7 @@ web/
 │   ├── index.html / blade_audio.js
 │   ├── dist/                     # committed playable bundle
 │   ├── screenshots/              # smoke-probe screenshots
-│   ├── smoke_probe.cjs           # Playwright + Chromium WebGPU E2E
+│   ├── smoke_probe.cjs           # Playwright + Chromium WebGPU/WebGL2 E2E
 │   └── README.md / README.zh-CN.md
 ├── platformer/                   # LANTERN SKYWAY (Platformer starter-kit)
 │   ├── main.cpp / CMakeLists.txt
@@ -44,10 +47,18 @@ web/
 │   ├── screenshots/
 │   ├── smoke_probe.cjs
 │   └── README.md / README.zh-CN.md
-└── fps/                          # STARFORGE PROTOCOL (FPS starter-kit)
+├── fps/                          # STARFORGE PROTOCOL (FPS starter-kit)
+│   ├── main.cpp / CMakeLists.txt
+│   ├── build_wasm.sh
+│   ├── index.html / forge_audio.js
+│   ├── dist/
+│   ├── screenshots/
+│   ├── smoke_probe.cjs
+│   └── README.md / README.zh-CN.md
+└── roguelike/                    # EMBERDEEP (Roguelike starter-kit)
     ├── main.cpp / CMakeLists.txt
     ├── build_wasm.sh
-    ├── index.html / forge_audio.js
+    ├── index.html / ember_audio.js
     ├── dist/
     ├── screenshots/
     ├── smoke_probe.cjs

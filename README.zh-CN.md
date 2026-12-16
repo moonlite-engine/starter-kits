@@ -4,7 +4,7 @@
 
 按照 [`design/game-types.md`](../design/game-types.md) 中的游戏类型表，为 MoonLite Engine 制作的 **19 个纯 Luau gameplay starter-kit**。每个 kit 都是一个可直接运行、可读、可改的迷你游戏：玩法逻辑全部由 `scripts/kits/<kit>/` 下的纯 Luau 实现（入口 `main.luau`，可按需加同目录辅助模块如 `fx.luau` / `levels.luau`），不含任何玩法 C/C++ 代码；3D 画面全部由引擎的通用 `moonlite.*` 绑定程序化生成（单位立方体 + PBR 材质 + UI + 粒子/灯光/程序化音效），不依赖外部美术或音频资产。`web/<kit>/` 下的浏览器精修版只额外添加轻量 WASM 运行器与 HTML/WebAudio 外壳。
 
-下方三个精修浏览器展示版（以及引擎本地化子系统）均支持**中英文即时切换**：用标题页右上角按钮、游戏内工具条语言按钮或 `L` 键即可切换；每个展示版在 `scripts/kits/<kit>/locales.luau` 维护中英文案，并用引擎 UI 字体渲染中文/英文画布文本。所有 kit 都提供：
+下方四个精修浏览器展示版（以及引擎本地化子系统）均支持**中英文即时切换**：用标题页右上角按钮、游戏内工具条语言按钮或 `L` 键即可切换；每个展示版在 `scripts/kits/<kit>/locales.luau` 维护中英文案，并用引擎 UI 字体渲染中文/英文画布文本。所有 kit 都提供：
 - 清晰的核心玩法循环（Core Loop）与可交互操作；
 - `--dev-flag autoplay=1` 无头自动通关（用于回归测试，输出 `[selftest] PASS <kit> ...`）；
 - 3D 场景、HUD、受击/拾取反馈与程序化音效；
@@ -12,11 +12,11 @@
 
 ---
 
-## 精修展示 · WebGPU / WASM
+## 精修展示 · WebGPU / WebGL2 / WASM
 
-已有三个 starter-kit 精修为完整浏览器展示版，各自收入 [`web/`](web/README.zh-CN.md) 下独立目录（含轻量运行器、HTML/WebAudio 外壳、WASM 构建脚本、已提交的 `dist/` 包、Playwright 冒烟与截图）；总览见 [Web 展示索引](web/README.zh-CN.md)（[English](web/README.md)）。
+已有四个 starter-kit 精修为完整浏览器展示版，各自收入 [`web/`](web/README.zh-CN.md) 下独立目录（含轻量运行器、HTML/WebAudio 外壳、WASM 构建脚本、已提交的 `dist/` 包、Playwright 冒烟与截图）；总览见 [Web 展示索引](web/README.zh-CN.md)（[English](web/README.md)）。
 
-三个展示版均支持运行时**中英文即时切换**（标题页按钮、工具条语言按钮或 `L` 键）；URL 加 `?lang=zh-CN` 或 `?lang=en-US` 可指定启动语言。
+四个展示版均支持运行时**中英文即时切换**（标题页按钮、工具条语言按钮或 `L` 键）；URL 加 `?lang=zh-CN` 或 `?lang=en-US` 可指定启动语言。四个构建都优先使用 **WebGPU**，在 WebGPU 不可用时自动回退到 **WebGL2**（引擎 lite 渲染档）。
 
 ### BLADE ECHO · 刃影回响（Action starter-kit）
 
@@ -24,7 +24,7 @@
 
 ```bash
 python3 -m http.server 8792 --directory web/action/dist
-# 用支持 WebGPU 的浏览器打开 http://127.0.0.1:8792/index.html
+# 用支持 WebGPU 的浏览器打开 http://127.0.0.1:8792/index.html（任意支持 WebGL2 的浏览器也可）
 ```
 
 ### LANTERN SKYWAY · 灯月天阶（Platformer starter-kit）
@@ -33,7 +33,7 @@ python3 -m http.server 8792 --directory web/action/dist
 
 ```bash
 python3 -m http.server 8793 --directory web/platformer/dist
-# 用支持 WebGPU 的浏览器打开 http://127.0.0.1:8793/index.html
+# 用支持 WebGPU 的浏览器打开 http://127.0.0.1:8793/index.html（任意支持 WebGL2 的浏览器也可）
 ```
 
 ### STARFORGE PROTOCOL · 星炉协议（FPS starter-kit）
@@ -42,7 +42,16 @@ python3 -m http.server 8793 --directory web/platformer/dist
 
 ```bash
 python3 -m http.server 8795 --directory web/fps/dist
-# 用支持 WebGPU 的浏览器打开 http://127.0.0.1:8795/index.html
+# 用支持 WebGPU 的浏览器打开 http://127.0.0.1:8795/index.html（任意支持 WebGL2 的浏览器也可）
+```
+
+### EMBERDEEP · 烬渊（Roguelike starter-kit）
+
+俯视角双摇杆肉鸽下潜 —— 每层重新生成 5×4 房间图（主路 + 宝库 / 休整 / 商店 / 精英侧室），封锁战斗房清空后开启三选一赐福祭坛，18 种可叠层赐福构成本轮 build，6 种敌人（第二层起加入精英与周期喷发的余烬喷口）拱卫 3 位双阶段首领，余烬槽满可释放「灾变」过载；死亡会重排地窟，而每通过一层留下的 Legacy 印记永久生效；配 `S/A/B/C` 评级、小地图、随层数降调的 D 弗里吉亚生成式配乐与中英双语 HTML 外壳。成品 WASM 包：[`web/roguelike/dist/`](web/roguelike/dist/)；重建：`bash web/roguelike/build_wasm.sh`；细节见 [`web/roguelike/README.zh-CN.md`](web/roguelike/README.zh-CN.md)（[English](web/roguelike/README.md)）。
+
+```bash
+python3 -m http.server 8796 --directory web/roguelike/dist
+# 用支持 WebGPU 的浏览器打开 http://127.0.0.1:8796/index.html（任意支持 WebGL2 的浏览器也可）
 ```
 
 ## 1. 目录结构
@@ -55,7 +64,8 @@ starter-kits/
 │   ├── README.md / README.zh-CN.md   # Web 展示索引
 │   ├── action/                   # BLADE ECHO（ACT）：运行器、外壳、音频、dist、截图、README
 │   ├── platformer/               # LANTERN SKYWAY（Platformer）：运行器、外壳、音频、dist、截图、README
-│   └── fps/                      # STARFORGE PROTOCOL（FPS）：运行器、外壳、音频、dist、截图、README
+│   ├── fps/                      # STARFORGE PROTOCOL（FPS）：运行器、外壳、音 频、dist、截图、README
+│   └── roguelike/                # EMBERDEEP（Roguelike）：运行器、外壳、音频、dist、截图、README
 ├── scripts/
 │   ├── main.luau                 # 调度入口：--dev-flag kit=<name>
 │   ├── common/                   # 19 个 kit 共用的迷你框架
@@ -69,7 +79,8 @@ starter-kits/
 │       ├── action/                   # ACT — BLADE ECHO（main.luau + fx.luau + locales.luau）
 │       ├── platformer/               # Platformer — LANTERN SKYWAY（main.luau + fx.luau + levels.luau + locales.luau）
 │       ├── fps/                      # FPS — STARFORGE PROTOCOL（main.luau + fx.luau + locales.luau）
-│       └── <其余 16 个单文件 kit>/   # tps fighting rpg arpg puzzle visual_novel rts tbs moba sim ccg metroidvania roguelike soulslike sandbox battle_royale
+│       ├── roguelike/                # Roguelike — EMBERDEEP（main.luau + data.luau + map.luau + fx.luau + locales.luau）
+│       └── <其余 15 个单文件 kit>/   # tps fighting rpg arpg puzzle visual_novel rts tbs moba sim ccg metroidvania soulslike sandbox battle_royale
 └── tools/
     ├── run_kit.sh                # 通过 moonlite_app_runner 启动单个 kit
     └── test_all.sh               # 无头自动跑完 19 个 kit 并校验 PASS
@@ -126,7 +137,7 @@ moonlite_app_runner starter-kits --entry kits/puzzle/main --dev-flag autoplay=1 
 ./tools/test_all.sh
 ```
 
-该脚本对 19 个 kit 依次执行 `moonlite_app_runner starter-kits --dev-flag kit=<kit> --dev-flag autoplay=1 --frames 3600`，检查每个 kit 的 `[selftest] PASS <kit>` 标记。当前结果：
+该脚本对 19 个 kit 依次执行 `moonlite_app_runner starter-kits --dev-flag kit=<kit> --dev-flag autoplay=1 --frames 9000`（可用 `MOONLITE_TEST_FRAMES` 覆盖帧数预算），检查每个 kit 的 `[selftest] PASS <kit>` 标记。当前结果：
 
 ```
   PASS  action         [selftest] PASS action rank=S score=9343 kills=19 max_combo=26 hp=111 time=34.8s
@@ -144,7 +155,7 @@ moonlite_app_runner starter-kits --entry kits/puzzle/main --dev-flag autoplay=1 
   PASS  sim            [selftest] PASS sim credits=64 buildings=7 time=12.0s
   PASS  ccg            [selftest] PASS ccg deck=10 hp=3 turns=10 time=4.7s
   PASS  metroidvania   [selftest] PASS metroidvania rooms=4 dash=true deaths=0 time=11.0s
-  PASS  roguelike      [selftest] PASS roguelike floor=3 turns=54 hp=18 atk=14 seed=1337 time=5.0s
+  PASS  roguelike      [selftest] PASS roguelike depth=3/3 rooms=9 kills=58 boons=9 gold=161 time=113.4s rank=S
   PASS  soulslike      [selftest] PASS soulslike deaths=0 flasks=3 souls=231 time=14.4s
   PASS  sandbox        [selftest] PASS sandbox time=30.0s harvested=36 wood=2 stone=5 food=7 deaths=0
   PASS  battle_royale  [selftest] PASS battle_royale kills=7 hp=185 time=4.8s
@@ -196,7 +207,7 @@ Web 与 SDL3 宿主都把同一套按键映射到 `moonlite.input()`，所有 st
 | 模拟经营 SIM | **Lunar Outpost** | `sim` | 5×5 地块生产链：太阳能供电 → 矿机采矿 → 水培产粮 → 制造机把矿+粮转为发射配额；有断电/缺料反馈 | 1..4 选建筑、LMB 在空地放置、RMB 取消 |
 | 卡牌构筑 CCG / DBG | **Starlit Deck** | `ccg` | 每回合 3 能量抽 5 牌；看敌方意图决定攻/防/回复；击败敌人后三选一卡牌奖励加入卡组，两场战斗通关 | 1..5 或点击卡牌出牌、SPACE/按钮结束回合、1..3 选奖励 |
 | 类银河恶魔城 Metroidvania | **Vesper Hollow** | `metroidvania` | 四个房间的箱庭：在 Atrium 攀爬平台取得 Aether Dash，解锁屏障，空中冲刺越过 Gallery 深渊，到达 Sanctum 祭坛；HUD 显示探索度/能力锁 | A/D、SPACE 跳跃、F/Q 空中冲刺 |
-| 肉鸽 Roguelike / Roguelite | **Dungeon of Echoes** | `roguelike` | 种子化随机生成 3 层地牢：回合制走格/撞击攻击、敌人回合、回血掉落、楼梯下楼、每层三选一祝福（攻击/血量/回血）；死亡换种子重开 | WASD/方向键走格、1..3 选祝福 |
+| 肉鸽 Roguelike / Roguelite | **Emberdeep 烬渊** | `roguelike` | 程序化三层晶窟（生成树房间图）：封锁战斗房、三选一可叠层赐福（18 种）、商店/休整/宝库/精英房、6 种敌人、3 位双阶段首领、冲刺无敌帧、灾变大招、永久 Legacy 印记 | WASD 移动、鼠标瞄准、左键射击、右键新星、空格冲刺、B 灾变、1..3 选赐福 |
 | 魂类 Soulslike | **Ashen Vigil** | `soulslike` | 体力条管理：轻/重攻击耗体力、翻滚带无敌帧、3 瓶药、Boss 红圈/突进预警与二阶段加速；死亡回篝火重置 Boss | WASD、LMB 轻击、F/Q 重击、SPACE 翻滚、E 药瓶 |
 | 沙盒生存 Sandbox / Survival | **Driftwood Atoll** | `sandbox` | 采集树/石/灌木（节点会重生）→ 制作石斧/篝火/庇护所 → 吃浆果维持饥饿、夜晚靠近火源防寒 → 撑过两夜 | WASD、LMB 采集、E 吃浆果、1 斧、2 篝火、3 庇护所 |
 | 大逃杀 Battle Royale | **Last Beacon** | `battle_royale` | 7 个 AI 同场混战 + 不断缩小的能量圈；拾取武器/护甲/医疗箱强化，在圈外持续掉血；存活到最后 | WASD、LMB 自动瞄准最近敌人开火、SPACE 冲刺、走过补给箱自动拾取 |
@@ -221,7 +232,7 @@ Web 与 SDL3 宿主都把同一套按键映射到 `moonlite.input()`，所有 st
 
 ### `ui.luau`
 - `begin(inp)` 读取 viewport 像素与归一化鼠标/点击边沿；`rect/panel/text/text_shadow/text_width/text_center/text_right/paragraph/wrap/bar/button/header/hint/center_panel`。
-- 画布文字使用引擎 UI 字体：native 构建优先加载系统中文字体，WASM 构建加载内嵌的 Noto Sans CJK SC 多语言子集（`/moonlite/ui_font.ttf`）；`ui.text_width` 委托 `moonlite.measure_text`，按真实字体宽度正确居中中英文。三个展示版通过 `common/i18n.luau` + `locales.luau` 支持中英文即时切换，其余 16 个 kit 保持英文 HUD。
+- 画布文字使用引擎 UI 字体：native 构建优先加载系统中文字体，WASM 构建加载内嵌的 Noto Sans CJK SC 多语言子集（`/moonlite/ui_font.ttf`）；`ui.text_width` 委托 `moonlite.measure_text`，按真实字体宽度正确居中中英文。四个展示版通过 `common/i18n.luau` + `locales.luau` 支持中英文即时切换，其余 15 个 kit 保持英文 HUD。
 
 ### `test.luau`
 - `init(name)`、`log`、`pass/fail/check`、`watchdog(seconds)`。成功标记格式为 `[selftest] PASS <kit> <详情>`，供 `tools/test_all.sh` 汇总。
@@ -244,7 +255,7 @@ Web 与 SDL3 宿主都把同一套按键映射到 `moonlite.input()`，所有 st
    - 新增 `engine/localization`（`Localization`：BCP-47 规范化、语言注册表、按语言分组的字符串目录、基础语言/回退解析与修订号），接入 `MoonLiteEngine`（`EngineConfig::default_locale`，可用 `--dev-flag locale=<tag>` / `lang=<tag>` 覆盖）。
    - 新增 Luau 绑定：`moonlite.register_locale`、`moonlite.load_catalog`、`moonlite.set_locale`、`moonlite.get_locale`、`moonlite.locales`、`moonlite.tr`，以及按真实字体做 UTF-8/CJK 感知测量的 `moonlite.measure_text`（`ui.text_width` 已改用它）。
    - WASM 构建通过 `/moonlite/ui_font.ttf` 内置约 1.5MB 的 Noto Sans CJK SC Medium 子集（`engine/render/assets/ui_font.ttf`：ASCII + 完整 GB2312 汉字 + 各 kit 用字），缺字按需栅格化进 1024×1024 图集。Web 鼠标/触摸输入会忽略 `#canvas` 之外的事件，HTML 语言/暂停/静音等按钮不再误触游戏操作。
-   - 三个展示版共享 `scripts/common/i18n.luau` + `kits/<kit>/locales.luau`，支持 `L` 键、标题页按钮、工具条按钮或 `?lang=` 即时切换，HTML 外壳与 Luau 画布 HUD 同步刷新。
+   - 四个展示版共享 `scripts/common/i18n.luau` + `kits/<kit>/locales.luau`，支持 `L` 键、标题页按钮、工具条按钮或 `?lang=` 即时切换，HTML 外壳与 Luau 画布 HUD 同步刷新。
 
 ---
 

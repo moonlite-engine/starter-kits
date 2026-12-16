@@ -2,11 +2,14 @@
 # Runs every starter-kit in headless autoplay mode and checks for its [selftest] PASS marker.
 #
 #   MOONLITE_APP_RUNNER=/path/to/moonlite_app_runner ./tools/test_all.sh
+#
+# MOONLITE_TEST_FRAMES overrides the per-kit frame budget (default 9000 = 150 s of game time;
+# the roguelike showcase needs ~115 s to clear all three depths).
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 RUNNER="${MOONLITE_APP_RUNNER:-$ROOT/../game-samples/build-native/moonlite_app_runner}"
-FRAMES="${MOONLITE_TEST_FRAMES:-3600}"
+FRAMES="${MOONLITE_TEST_FRAMES:-9000}"
 
 if [[ ! -x "$RUNNER" ]]; then
     echo "moonlite_app_runner not found at: $RUNNER" >&2

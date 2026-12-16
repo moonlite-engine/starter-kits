@@ -7,7 +7,7 @@
 
 local M = {}
 
-local MAX_BATCH = 1024
+local MAX_BATCH = 2048
 local buf = buffer.create(16 + MAX_BATCH * 48)
 local batch_count = 0
 local pending_scale = {}
@@ -95,6 +95,19 @@ function M.update()
                 box.color_dirty = false
                 apply_material(box)
             end
+        else
+            i = i + 1
+        end
+    end
+end
+
+-- Drops a box from the deferred-scale retry list. Call before moonlite.destroy(box.e) so a
+-- destroyed entity never lingers in the retry loop.
+function M.forget(box)
+    local i = 1
+    while i <= #pending_scale do
+        if pending_scale[i] == box then
+            table.remove(pending_scale, i)
         else
             i = i + 1
         end

@@ -929,6 +929,7 @@ end
 local function teardown_scene()
     fx.destroy()
     for _, b in ipairs(state.entities) do
+        gfx.forget(b)
         pcall(moonlite.destroy, b.e)
     end
     state.entities = {}
