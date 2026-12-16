@@ -15,7 +15,7 @@ Every kit provides:
 
 ## Showcases · WebGPU / WASM
 
-Two starter-kits have been polished into full browser-playable showcases. Each lives in its own folder under [`web/`](web/README.md) (with a thin runner, HTML/WebAudio shell, WASM build script, committed `dist/` bundle, Playwright smoke test and screenshots); see the [web showcase index](web/README.md) ([简体中文](web/README.zh-CN.md)).
+Three starter-kits have been polished into full browser-playable showcases. Each lives in its own folder under [`web/`](web/README.md) (with a thin runner, HTML/WebAudio shell, WASM build script, committed `dist/` bundle, Playwright smoke test and screenshots); see the [web showcase index](web/README.md) ([简体中文](web/README.zh-CN.md)).
 
 ### BLADE ECHO · Action starter-kit
 
@@ -35,6 +35,15 @@ python3 -m http.server 8793 --directory web/platformer/dist
 # open http://127.0.0.1:8793/index.html in a WebGPU browser
 ```
 
+### STARFORGE PROTOCOL · FPS starter-kit
+
+A first-person wave arena shooter on an orbital forge platform above a ringed gas giant: pointer-lock mouse look, Pulse Rifle + Scatter Cannon with hitscan tracers, **Focus** bullet-time, dash i-frames, an **Overdrive** ultimate, heal orbs, four escalating waves (Motes, Stalkers, Sentinels) and a two-phase **WARDEN-OS** boss with ring bursts, spiral curtains and a sweeping cover-blocked laser, S/A/B/C ranking, procedural forge arena with per-wave accent tinting, Bloom/chromatic/shockwave post-FX and a generative 112 BPM synth soundtrack. Ready-to-serve bundle: [`web/fps/dist/`](web/fps/dist/); rebuild with `bash web/fps/build_wasm.sh`; details in [`web/fps/README.md`](web/fps/README.md) ([简体中文](web/fps/README.zh-CN.md)).
+
+```bash
+python3 -m http.server 8795 --directory web/fps/dist
+# open http://127.0.0.1:8795/index.html in a WebGPU browser
+```
+
 ## 1. Directory Structure
 
 ```
@@ -44,7 +53,8 @@ starter-kits/
 ├── web/                          # Browser showcases, one self-contained folder per polished kit
 │   ├── README.md / README.zh-CN.md   # Web showcase index
 │   ├── action/                   # BLADE ECHO (ACT): runner, shell, audio, dist, screenshots, README
-│   └── platformer/               # LANTERN SKYWAY (Platformer): runner, shell, audio, dist, screenshots, README
+│   ├── platformer/               # LANTERN SKYWAY (Platformer): runner, shell, audio, dist, screenshots, README
+│   └── fps/                      # STARFORGE PROTOCOL (FPS): runner, shell, audio, dist, screenshots, README
 ├── scripts/
 │   ├── main.luau                 # Dispatch entry: --dev-flag kit=<name>
 │   ├── common/                   # Tiny shared framework for all 19 kits
@@ -56,7 +66,8 @@ starter-kits/
 │   └── kits/
 │       ├── action/                   # ACT — BLADE ECHO (main.luau + fx.luau)
 │       ├── platformer/               # Platformer — LANTERN SKYWAY (main.luau + fx.luau + levels.luau)
-│       └── <17 single-file kits>/    # fps tps fighting rpg arpg puzzle visual_novel rts tbs moba sim ccg metroidvania roguelike soulslike sandbox battle_royale
+│       ├── fps/                      # FPS — STARFORGE PROTOCOL (main.luau + fx.luau)
+│       └── <16 single-file kits>/    # tps fighting rpg arpg puzzle visual_novel rts tbs moba sim ccg metroidvania roguelike soulslike sandbox battle_royale
 └── tools/
     ├── run_kit.sh                # Launch a single kit through moonlite_app_runner
     └── test_all.sh               # Headlessly run all 19 kits and verify PASS
@@ -118,7 +129,7 @@ The script runs `moonlite_app_runner starter-kits --dev-flag kit=<kit> --dev-fla
 ```
   PASS  action         [selftest] PASS action rank=S score=9343 kills=19 max_combo=26 hp=111 time=34.8s
   PASS  platformer     [selftest] PASS platformer rank=A score=4200 shards=19/24 time=30.5s deaths=0
-  PASS  fps            [selftest] PASS fps waves=3 kills=15 shots=47 acc=100% time=10.1s
+  PASS  fps            [selftest] PASS fps rank=S score=5643 kills=15 acc=72% time=23.9s dmg=0
   PASS  tps            [selftest] PASS tps waves=2 kills=9 hp=96 deaths=0 time=6.3s
   PASS  fighting       [selftest] PASS fighting rounds=2-0 time=26.9s
   PASS  rpg            [selftest] PASS rpg battles=2 potions=2 aria_lv=2 lyra_lv=2
@@ -170,7 +181,7 @@ Both the Web and SDL3 hosts map the same key set to `moonlite.input()`, and all 
 | --- | --- | --- | --- | --- |
 | Action ACT | **Blade Echo** | `action` | Read enemy wind-ups → 3-hit light combo / heavy spin / dodge with i-frames → clear 3 enemy waves, combo & style score | WASD move, mouse aim, LMB light, RMB heavy, SPACE dodge |
 | Platformer | **Lantern Skyway** | `platformer` | 3 twilight stages: run, double jump, paper-kite glide, air dash + wisp banishing, bounce petals, ferries/lifts, lantern checkpoints, 24 shards, moon gate, S/A/B/C rank | A/D, SPACE/W jump x2 (hold glide), SHIFT/F dash, R lantern |
-| First-Person Shooter FPS | **Range Protocol** | `fps` | First-person mouse look + WASD strafe, raycast hits, magazine/reload, 3 waves of moving drones | WASD, mouse, LMB fire, E reload, TAB toggle mouse capture |
+| First-Person Shooter FPS | **Starforge Protocol** | `fps` | First-person pointer-lock look, Pulse Rifle / Scatter Cannon hitscan combat, Focus bullet-time, dash i-frames, Overdrive ultimate, 4 waves and a two-phase WARDEN-OS boss with S/A/B/C rank | WASD, mouse look + LMB fire, RMB focus, SPACE/SHIFT dash, E reload, 1/2 weapons, B overdrive, TAB pause |
 | Third-Person Shooter TPS | **Cover Shift** | `tps` | Over-the-shoulder camera, cover damage reduction (E enter/exit cover), peek & burst fire, roll i-frames, 2 waves of turret drones | WASD, mouse, LMB fire, E cover, SPACE roll, TAB release mouse |
 | Fighting FTG | **Rift Duel** | `fighting` | Frame data (startup/active/recovery), hit/block/hitstun/knockback, super meter, best-of-three vs AI | A/D move, LMB light, F heavy, hold RMB block, SPACE dash, B super |
 | Role-Playing RPG | **Emberkeep Chronicle** | `rpg` | Opening two-choice story branch → two turn-based party battles (speed-ordered turn queue, attack/skill/defend/potion, level-ups) | Click buttons with mouse or 1..4 to pick commands; Space confirm story/continue |

@@ -10,7 +10,7 @@
 
 ## 精修展示 · WebGPU / WASM
 
-已有两个 starter-kit 精修为完整浏览器展示版，各自收入 [`web/`](web/README.zh-CN.md) 下独立目录（含轻量运行器、HTML/WebAudio 外壳、WASM 构建脚本、已提交的 `dist/` 包、Playwright 冒烟与截图）；总览见 [Web 展示索引](web/README.zh-CN.md)（[English](web/README.md)）。
+已有三个 starter-kit 精修为完整浏览器展示版，各自收入 [`web/`](web/README.zh-CN.md) 下独立目录（含轻量运行器、HTML/WebAudio 外壳、WASM 构建脚本、已提交的 `dist/` 包、Playwright 冒烟与截图）；总览见 [Web 展示索引](web/README.zh-CN.md)（[English](web/README.md)）。
 
 ### BLADE ECHO · 刃影回响（Action starter-kit）
 
@@ -30,6 +30,15 @@ python3 -m http.server 8793 --directory web/platformer/dist
 # 用支持 WebGPU 的浏览器打开 http://127.0.0.1:8793/index.html
 ```
 
+### STARFORGE PROTOCOL · 星炉协议（FPS starter-kit）
+
+环星熔炉平台上的第一人称波次射击 —— 指针锁定鼠标视角、脉冲步枪与散射炮双武器射线战斗、右键 **Focus 聚焦慢镜**、带无敌帧的冲刺、**Overdrive 过载爆发**、维修球掉落，以及四波递增敌人（Mote 浮游哨兵、Stalker 猎犬、Sentinel 重装哨兵）与双阶段 **WARDEN-OS 零号守卫**（环形弹幕、螺旋齐射、可被掩体遮挡的旋转扫射激光）；`S/A/B/C` 评级、可随波次换色的程序化熔炉场景、Bloom/色散/冲击波后处理与 112 BPM 生成式合成器配乐。成品 WASM 包：[`web/fps/dist/`](web/fps/dist/)；重建：`bash web/fps/build_wasm.sh`；细节见 [`web/fps/README.zh-CN.md`](web/fps/README.zh-CN.md)（[English](web/fps/README.md)）。
+
+```bash
+python3 -m http.server 8795 --directory web/fps/dist
+# 用支持 WebGPU 的浏览器打开 http://127.0.0.1:8795/index.html
+```
+
 ## 1. 目录结构
 
 ```
@@ -39,7 +48,8 @@ starter-kits/
 ├── web/                          # 浏览器展示版：每个精修 kit 一个独立目录
 │   ├── README.md / README.zh-CN.md   # Web 展示索引
 │   ├── action/                   # BLADE ECHO（ACT）：运行器、外壳、音频、dist、截图、README
-│   └── platformer/               # LANTERN SKYWAY（Platformer）：运行器、外壳、音频、dist、截图、README
+│   ├── platformer/               # LANTERN SKYWAY（Platformer）：运行器、外壳、音频、dist、截图、README
+│   └── fps/                      # STARFORGE PROTOCOL（FPS）：运行器、外壳、音频、dist、截图、README
 ├── scripts/
 │   ├── main.luau                 # 调度入口：--dev-flag kit=<name>
 │   ├── common/                   # 19 个 kit 共用的迷你框架
@@ -51,7 +61,8 @@ starter-kits/
 │   └── kits/
 │       ├── action/                   # ACT — BLADE ECHO（main.luau + fx.luau）
 │       ├── platformer/               # Platformer — LANTERN SKYWAY（main.luau + fx.luau + levels.luau）
-│       └── <其余 17 个单文件 kit>/   # fps tps fighting rpg arpg puzzle visual_novel rts tbs moba sim ccg metroidvania roguelike soulslike sandbox battle_royale
+│       ├── fps/                      # FPS — STARFORGE PROTOCOL（main.luau + fx.luau）
+│       └── <其余 16 个单文件 kit>/   # tps fighting rpg arpg puzzle visual_novel rts tbs moba sim ccg metroidvania roguelike soulslike sandbox battle_royale
 └── tools/
     ├── run_kit.sh                # 通过 moonlite_app_runner 启动单个 kit
     └── test_all.sh               # 无头自动跑完 19 个 kit 并校验 PASS
@@ -113,7 +124,7 @@ moonlite_app_runner starter-kits --entry kits/puzzle/main --dev-flag autoplay=1 
 ```
   PASS  action         [selftest] PASS action rank=S score=9343 kills=19 max_combo=26 hp=111 time=34.8s
   PASS  platformer     [selftest] PASS platformer rank=A score=4200 shards=19/24 time=30.5s deaths=0
-  PASS  fps            [selftest] PASS fps waves=3 kills=15 shots=47 acc=100% time=10.1s
+  PASS  fps            [selftest] PASS fps rank=S score=5643 kills=15 acc=72% time=23.9s dmg=0
   PASS  tps            [selftest] PASS tps waves=2 kills=9 hp=96 deaths=0 time=6.3s
   PASS  fighting       [selftest] PASS fighting rounds=2-0 time=26.9s
   PASS  rpg            [selftest] PASS rpg battles=2 potions=2 aria_lv=2 lyra_lv=2
@@ -165,7 +176,7 @@ Web 与 SDL3 宿主都把同一套按键映射到 `moonlite.input()`，所有 st
 | --- | --- | --- | --- | --- |
 | 动作 ACT | **Blade Echo** | `action` | 读敌人前摇 → 3 段轻击连招/重击旋风/带无敌帧的闪避 → 清 3 波敌人，连击与风格分 | WASD 移动、鼠标朝向、LMB 轻击、RMB 重击、SPACE 闪避 |
 | 平台跳跃 Platformer | **Lantern Skyway** | `platformer` | 三重暮色天阶：奔跑、二段跳、纸鸢滑翔、空中冲刺净化幽影、花瓣弹台、渡台/升降台、灯笼存档点、24 枚碎片、月门终章与 S/A/B/C 评级 | A/D，SPACE/W 二段跳（按住滑翔），SHIFT/F 冲刺，R 回灯 |
-| 第一人称射击 FPS | **Range Protocol** | `fps` | 第一人称鼠标视角 + WASD 平移、射线命中、弹匣/换弹、3 波移动无人机 | WASD、鼠标、LMB 射击、E 换弹、TAB 开关鼠标捕获 |
+| 第一人称射击 FPS | **Starforge Protocol** | `fps` | 第一人称指针锁定视角、脉冲步枪/散射炮射线战斗、右键聚焦慢镜、冲刺无敌帧、过载爆发、四波敌人与双阶段 WARDEN-OS Boss、S/A/B/C 评级 | WASD、鼠标视角 + LMB 射击、RMB 聚焦、SPACE/SHIFT 冲刺、E 换弹、1/2 切枪、B 过载、TAB 暂停 |
 | 第三人称射击 TPS | **Cover Shift** | `tps` | 越肩镜头、掩体减伤（E 进/出掩体）、探头点射、翻滚无敌帧、2 波炮塔无人机 | WASD、鼠标、LMB 射击、E 掩体、SPACE 翻滚、TAB 释放鼠标 |
 | 格斗 FTG | **Rift Duel** | `fighting` | 帧数据（startup/active/recovery）、命中/被格挡/硬直/击退、超必杀槽、三局两胜对战 AI | A/D 移动、LMB 轻击、F 重击、按住 RMB 格挡、SPACE 冲刺、B 超杀 |
 | 角色扮演 RPG | **Emberkeep Chronicle** | `rpg` | 开场二选一剧情分支 → 两场回合制队伍战（速度序回合队列、攻击/技能/防御/药水、升级） | 鼠标点击按钮或 1..4 选择指令；Space 确认剧情/继续 |

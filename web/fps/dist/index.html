@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <link rel="icon" href="data:," />
+  <title>STARFORGE PROTOCOL · 星炉协议 — MoonLite Engine</title>
+  <style>
+    :root {
+      --void: #05070f;
+      --void-2: #0a0f1e;
+      --panel: rgba(9, 16, 32, 0.72);
+      --cyan: #6fe6ff;
+      --cyan-deep: #2b9fd0;
+      --amber: #ffb347;
+      --amber-deep: #e0762a;
+      --red: #ff4d5a;
+      --violet: #9a7bff;
+      --text: #eef5ff;
+      --muted: #8ea3c2;
+      --display: "Orbitron", "Eurostile", "Bank Gothic", "Arial Black", "Helvetica Neue", Impact, sans-serif;
+      --sans: "Inter", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #04060d; color: var(--text); font-family: var(--sans); }
+    body {
+      background:
+        radial-gradient(ellipse 62% 54% at 78% 22%, rgba(255, 150, 60, 0.14), transparent 65%),
+        radial-gradient(ellipse 58% 60% at 12% 82%, rgba(52, 128, 220, 0.18), transparent 70%),
+        #04060d;
+    }
+    .stage-wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+    .stage {
+      position: relative;
+      width: min(100vw, calc(100vh * 16 / 9));
+      height: min(100vh, calc(100vw * 9 / 16));
+      container-type: size;
+      overflow: hidden;
+      background: #060a16;
+      box-shadow: 0 0 8cqw rgba(0, 0, 0, 0.92), 0 0 0 1px rgba(111, 230, 255, 0.12);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    #canvas {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      display: block; outline: none; background: #060a16;
+      cursor: crosshair;
+    }
+    .film {
+      position: absolute; inset: 0; z-index: 6; pointer-events: none;
+      background: radial-gradient(ellipse 84% 78% at 50% 48%, transparent 56%, rgba(3, 5, 14, 0.6) 100%);
+      mix-blend-mode: multiply;
+    }
+    .scan {
+      position: absolute; inset: 0; z-index: 7; pointer-events: none; opacity: 0.10;
+      background: repeating-linear-gradient(0deg, rgba(160, 220, 255, 0.14) 0px, rgba(160, 220, 255, 0.14) 1px, transparent 1px, transparent 3px);
+      mix-blend-mode: screen;
+    }
+    .grain {
+      position: absolute; inset: -40%; z-index: 7; pointer-events: none; opacity: 0.045;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='0.7'/></svg>");
+      animation: grainShift 1.0s steps(3) infinite;
+    }
+    @keyframes grainShift { 0% { transform: translate(0, 0); } 33% { transform: translate(-2%, 1.5%); } 66% { transform: translate(1.5%, -1%); } 100% { transform: translate(0, 0); } }
+
+    /* ---------- Loading ---------- */
+    #loading {
+      position: absolute; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 1.5cqh; background: radial-gradient(ellipse at 50% 46%, #0d1a33 0%, #05070f 70%);
+      transition: opacity 0.55s ease, visibility 0.55s ease;
+    }
+    #loading.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .load-emblem { position: relative; width: 5.6cqw; height: 5.6cqw; display: grid; place-items: center; margin-bottom: 0.6cqh; }
+    .load-core {
+      width: 1.9cqw; height: 1.9cqw; border-radius: 0.2cqw;
+      background: linear-gradient(135deg, #ffffff 0%, #8ff2ff 40%, #2b9fd0 100%);
+      box-shadow: 0 0 2.4cqw rgba(111, 230, 255, 0.8), 0 0 5cqw rgba(255, 150, 60, 0.25);
+      animation: coreSpin 2.6s ease-in-out infinite;
+    }
+    .load-emblem::before {
+      content: ""; position: absolute; inset: 0; border-radius: 50%;
+      border: 1px dashed rgba(111, 230, 255, 0.42); animation: spin 8s linear infinite;
+    }
+    .load-emblem::after {
+      content: ""; position: absolute; inset: 0.7cqw; border-radius: 50%;
+      border: 1px solid rgba(255, 179, 71, 0.4); animation: spin 5s linear infinite reverse;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes coreSpin { 0%, 100% { transform: rotate(0deg) scale(0.92); } 50% { transform: rotate(90deg) scale(1.08); } }
+    .load-title { font-family: var(--display); font-size: 1.0cqw; letter-spacing: 0.34em; color: #8ff2ff; }
+    .load-sub { font-family: var(--mono); font-size: 0.54cqw; letter-spacing: 0.24em; color: #6f86a8; }
+    .load-bar { width: 18cqw; height: 2px; background: rgba(255, 255, 255, 0.10); overflow: hidden; margin-top: 0.5cqh; }
+    .load-bar span { display: block; height: 100%; width: 42%; background: linear-gradient(90deg, transparent, #6fe6ff, #ffb347, transparent); animation: loadSlide 1.25s ease-in-out infinite; }
+    @keyframes loadSlide { 0% { transform: translateX(-110%); } 100% { transform: translateX(260%); } }
+
+    /* ---------- Fatal fallback ---------- */
+    #fatal {
+      position: absolute; inset: 0; z-index: 50; display: none; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; gap: 1.2cqh; padding: 4cqw; background: rgba(4, 6, 14, 0.96);
+    }
+    #fatal.visible { display: flex; }
+    .fatal-badge { font-family: var(--mono); font-size: 0.62cqw; letter-spacing: 0.26em; color: #ff8c94; border: 1px solid rgba(255, 77, 90, 0.5); padding: 0.35cqw 0.8cqw; border-radius: 99px; }
+    .fatal-title { font-family: var(--display); font-size: 2.4cqw; letter-spacing: 0.16em; color: #9ff3ff; }
+    .fatal-msg { font-size: 0.88cqw; color: #d8e4f8; max-width: 44cqw; }
+    .fatal-hint { font-size: 0.72cqw; color: #8ea3c2; }
+    #fatal code { font-family: var(--mono); color: #ffb347; }
+
+    /* ---------- Title overlay ---------- */
+    #title {
+      position: absolute; inset: 0; z-index: 20; opacity: 0; visibility: hidden;
+      transition: opacity 0.75s ease, visibility 0.75s ease; pointer-events: none;
+    }
+    #title.visible { opacity: 1; visibility: visible; }
+    #title .shade {
+      position: absolute; inset: 0; pointer-events: none;
+      background:
+        linear-gradient(90deg, rgba(4, 7, 16, 0.97) 0%, rgba(6, 11, 24, 0.93) 32%, rgba(8, 14, 30, 0.66) 50%, rgba(8, 14, 30, 0.12) 70%, rgba(8, 14, 30, 0) 86%),
+        linear-gradient(180deg, rgba(4, 7, 16, 0.5) 0%, transparent 22%, transparent 74%, rgba(4, 7, 16, 0.88) 100%);
+    }
+    #title .glow-field {
+      position: absolute; inset: 0; pointer-events: none; opacity: 0.8;
+      background:
+        radial-gradient(circle at 82% 18%, rgba(111, 230, 255, 0.16), transparent 20%),
+        radial-gradient(circle at 68% 72%, rgba(255, 150, 60, 0.11), transparent 26%);
+      animation: fieldBreath 6.5s ease-in-out infinite;
+    }
+    @keyframes fieldBreath { 0%, 100% { opacity: 0.62; } 50% { opacity: 0.95; } }
+    .title-copy {
+      position: absolute; left: 5.2cqw; top: 5.2cqh; bottom: 5.0cqh; width: 54cqw;
+      display: flex; flex-direction: column; z-index: 2;
+    }
+    .brand { display: flex; align-items: center; gap: 0.8cqw; font-family: var(--mono); font-size: 0.6cqw; letter-spacing: 0.24em; color: #7fd9ef; text-transform: uppercase; }
+    .brand .gem { width: 0.52cqw; height: 0.52cqw; transform: rotate(45deg); background: linear-gradient(135deg, #ffffff, #6fe6ff); box-shadow: 0 0 0.9cqw rgba(111, 230, 255, 0.8); }
+    .brand .sep { width: 2.2cqw; height: 1px; background: linear-gradient(90deg, rgba(127, 217, 239, 0.62), transparent); }
+    .brand .thin { color: #7d90b0; letter-spacing: 0.2em; }
+
+    .logo-row { display: flex; align-items: flex-end; gap: 1.5cqw; margin-top: 2.0cqh; }
+    .logo {
+      font-family: var(--display); font-weight: 900; font-size: 5.05cqw; line-height: 0.94; letter-spacing: 0.055em;
+      background: linear-gradient(174deg, #ffffff 4%, #c9f6ff 26%, #6fe6ff 52%, #3f8fd8 76%, #4b3f8f 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      filter: drop-shadow(0 0.4cqw 1.2cqw rgba(72, 180, 240, 0.35));
+      white-space: nowrap;
+    }
+    .seal {
+      writing-mode: vertical-rl; font-family: var(--sans); font-weight: 800; font-size: 0.95cqw; letter-spacing: 0.3em;
+      color: #ffcf8a; border: 1px solid rgba(255, 179, 71, 0.55); padding: 0.5cqw 0.3cqw;
+      background: rgba(52, 26, 8, 0.45); border-radius: 0.14cqw; margin-bottom: 0.65cqw;
+      box-shadow: 0 0 1.4cqw rgba(255, 150, 60, 0.18); text-shadow: 0 0 0.7cqw rgba(255, 179, 71, 0.45);
+    }
+    .logo-sub {
+      margin-top: 1.0cqh; display: flex; align-items: center; gap: 1.0cqw;
+      font-family: var(--display); font-size: 0.88cqw; letter-spacing: 0.34em; color: #ffc37d;
+    }
+    .logo-sub .line { width: 2.6cqw; height: 1px; background: linear-gradient(90deg, rgba(255, 195, 125, 0.72), transparent); }
+    .tagline {
+      margin-top: 1.25cqh; font-size: 0.94cqw; line-height: 1.85; letter-spacing: 0.04em;
+      color: rgba(232, 240, 252, 0.88); max-width: 43cqw; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.65);
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 0.46cqw; margin-top: 1.4cqw; }
+    .chips span {
+      font-family: var(--mono); font-size: 0.54cqw; letter-spacing: 0.1em; text-transform: uppercase;
+      padding: 0.32cqw 0.64cqw; border-radius: 0.16cqw;
+      border: 1px solid rgba(126, 168, 210, 0.24); background: rgba(7, 14, 30, 0.62); color: #b7cbe4;
+      backdrop-filter: blur(6px);
+    }
+    .chips span.cyan { border-color: rgba(111, 230, 255, 0.46); color: #a5f2ff; }
+    .chips span.amber { border-color: rgba(255, 179, 71, 0.46); color: #ffd49a; }
+    .chips span.red { border-color: rgba(255, 77, 90, 0.46); color: #ff9da6; }
+
+    .cta-row { display: flex; align-items: center; gap: 1.5cqw; margin-top: 1.9cqh; }
+    .btn-primary {
+      position: relative; overflow: hidden; pointer-events: auto; cursor: pointer;
+      border: 1px solid rgba(190, 245, 255, 0.85); border-radius: 0.22cqw;
+      display: inline-flex; align-items: center; gap: 1.2cqw; text-align: left;
+      padding: 1.0cqw 1.5cqw 1.0cqw 1.75cqw; min-width: 22cqw;
+      color: #04141f; font-family: var(--sans);
+      background: linear-gradient(135deg, #e9fdff 0%, #7fe8ff 40%, #ffb347 100%);
+      box-shadow: 0 0.5cqw 2.2cqw rgba(72, 190, 255, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+    }
+    .btn-primary::before {
+      content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 0.28cqw;
+      background: linear-gradient(180deg, #ffb347, #ff5d4d);
+    }
+    .btn-primary::after {
+      content: ""; position: absolute; inset: 0; width: 40%; transform: translateX(-170%) skewX(-24deg);
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.58), transparent);
+      animation: sheen 3.6s ease-in-out infinite;
+    }
+    @keyframes sheen { 0%, 58% { transform: translateX(-170%) skewX(-24deg); } 86%, 100% { transform: translateX(360%) skewX(-24deg); } }
+    .btn-primary:hover:not(:disabled) { transform: translateY(-2px) scale(1.012); box-shadow: 0 0.75cqw 2.8cqw rgba(96, 210, 255, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.78); filter: brightness(1.04); }
+    .btn-primary:active:not(:disabled) { transform: translateY(0) scale(0.996); }
+    .btn-primary:disabled { filter: grayscale(0.55) brightness(0.58); cursor: wait; opacity: 0.7; }
+    .btn-primary:disabled::after { animation: none; }
+    .btn-main { display: block; font-weight: 900; font-size: 1.0cqw; letter-spacing: 0.14em; line-height: 1.28; padding-left: 0.35cqw; }
+    .btn-sub { display: block; font-family: var(--mono); font-size: 0.43cqw; letter-spacing: 0.13em; line-height: 1.4; opacity: 0.78; margin-top: 0.14cqw; padding-left: 0.35cqw; }
+    .btn-arrow { margin-left: auto; font-size: 1.5cqw; font-weight: 300; line-height: 1; }
+
+    .status-line { display: flex; align-items: center; gap: 0.55cqw; margin-top: 1.15cqh; font-size: 0.6cqw; letter-spacing: 0.1em; color: rgba(158, 178, 208, 0.9); }
+    #status-dot { width: 0.38cqw; height: 0.38cqw; border-radius: 50%; background: #ffb347; box-shadow: 0 0 0.65cqw #ffb347; animation: pulse 1.5s ease-in-out infinite; }
+    #status-dot.ready { background: #6fe6ff; box-shadow: 0 0 0.65cqw #6fe6ff; animation: none; }
+    #status-dot.error { background: #ff6b74; box-shadow: 0 0 0.65cqw #ff6b74; }
+    @keyframes pulse { 0%, 100% { opacity: 0.45; transform: scale(0.85); } 50% { opacity: 1; transform: scale(1.1); } }
+
+    .title-foot {
+      margin-top: auto; display: flex; align-items: center; gap: 0.9cqw; flex-wrap: wrap;
+      font-size: 0.58cqw; color: rgba(190, 205, 228, 0.78); letter-spacing: 0.04em;
+    }
+    kbd {
+      display: inline-block; font-family: var(--mono); font-size: 0.52cqw; color: #a9efff;
+      border: 1px solid rgba(111, 230, 255, 0.32); background: rgba(111, 230, 255, 0.07);
+      border-radius: 0.16cqw; padding: 0.12cqw 0.36cqw; margin-right: 0.24cqw;
+    }
+
+    /* Right-side mission briefing card */
+    .briefing {
+      position: absolute; right: 3.8cqw; bottom: 5.2cqh; width: 27.2cqw; z-index: 2;
+      padding: 1.1cqw 1.3cqw 1.0cqw; border-radius: 0.3cqw;
+      background: linear-gradient(160deg, rgba(11, 20, 40, 0.76), rgba(5, 9, 20, 0.62));
+      border: 1px solid rgba(120, 200, 232, 0.24); backdrop-filter: blur(14px);
+      box-shadow: 0 1.1cqw 3.2cqw rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    }
+    .briefing::before, .briefing::after {
+      content: ""; position: absolute; width: 0.7cqw; height: 0.7cqw; border: 1px solid rgba(111, 230, 255, 0.8);
+    }
+    .briefing::before { left: -1px; top: -1px; border-right: none; border-bottom: none; }
+    .briefing::after { right: -1px; bottom: -1px; border-left: none; border-top: none; }
+    .brief-head {
+      display: flex; align-items: baseline; justify-content: space-between; padding-bottom: 0.58cqw;
+      border-bottom: 1px solid rgba(111, 230, 255, 0.18);
+      font-family: var(--display); font-size: 0.82cqw; font-weight: 700; letter-spacing: 0.12em; color: #a5f2ff;
+    }
+    .brief-head span { font-family: var(--mono); font-size: 0.46cqw; font-weight: 400; letter-spacing: 0.16em; color: rgba(150, 170, 200, 0.8); }
+    .brief-list { list-style: none; }
+    .brief-list li { display: flex; gap: 0.7cqw; padding: 0.46cqw 0; border-bottom: 1px solid rgba(140, 170, 210, 0.10); }
+    .brief-list li:last-child { border-bottom: none; padding-bottom: 0.15cqw; }
+    .brief-list b { font-family: var(--mono); font-weight: 500; font-size: 0.66cqw; color: #ffb347; min-width: 1.5cqw; padding-top: 0.04cqw; }
+    .brief-list strong { display: block; font-size: 0.76cqw; letter-spacing: 0.08em; color: #f2f7ff; margin-bottom: 0.12cqw; }
+    .brief-list p { font-size: 0.59cqw; line-height: 1.48; color: rgba(190, 205, 228, 0.84); }
+    .brief-list li.boss b { color: #ff6b74; }
+    .brief-list li.boss strong { color: #ffd2d6; }
+    .brief-foot { margin-top: 0.24cqw; font-family: var(--mono); font-size: 0.46cqw; letter-spacing: 0.1em; color: rgba(150, 170, 200, 0.76); }
+    .side-mark {
+      position: absolute; right: 1.15cqw; top: 10cqh; writing-mode: vertical-rl;
+      font-family: var(--sans); font-size: 0.7cqw; letter-spacing: 0.5em; color: rgba(111, 230, 255, 0.32); z-index: 2;
+    }
+
+    /* ---------- In-game utility bar ---------- */
+    #util-bar {
+      position: absolute; right: 1.8cqw; top: 2.0cqh; display: flex; gap: 0.5cqw; z-index: 25;
+      opacity: 0; pointer-events: none; transition: opacity 0.35s ease;
+    }
+    #util-bar.visible { opacity: 1; pointer-events: auto; }
+    #util-bar button {
+      pointer-events: auto; cursor: pointer; width: 2.3cqw; height: 2.3cqw; border-radius: 0.3cqw;
+      border: 1px solid rgba(140, 200, 232, 0.32); background: rgba(6, 12, 26, 0.66); color: #e8f6ff;
+      display: grid; place-items: center; backdrop-filter: blur(8px);
+      transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+    }
+    #util-bar button:hover { background: rgba(24, 44, 76, 0.86); border-color: rgba(111, 230, 255, 0.65); transform: translateY(-1px); }
+    #util-bar button.off { color: #6f86a8; border-color: rgba(130, 155, 190, 0.22); }
+    #util-bar svg { width: 0.95cqw; height: 0.95cqw; display: block; }
+
+    /* ---------- Pointer-lock hint ---------- */
+    #pointer-hint {
+      position: absolute; left: 50%; bottom: 13cqh; transform: translateX(-50%);
+      z-index: 22; display: none; align-items: center; gap: 0.6cqw;
+      font-family: var(--mono); font-size: 0.6cqw; letter-spacing: 0.14em; text-transform: uppercase;
+      color: #d8f6ff; padding: 0.5cqw 1.0cqw; border-radius: 99px;
+      background: rgba(5, 12, 26, 0.74); border: 1px solid rgba(111, 230, 255, 0.42);
+      box-shadow: 0 0 1.4cqw rgba(60, 170, 230, 0.25);
+      animation: hintPulse 1.8s ease-in-out infinite;
+    }
+    #pointer-hint.visible { display: inline-flex; }
+    #pointer-hint i { width: 0.4cqw; height: 0.4cqw; border-radius: 50%; background: #6fe6ff; box-shadow: 0 0 0.5cqw #6fe6ff; }
+    @keyframes hintPulse { 0%, 100% { opacity: 0.72; } 50% { opacity: 1; } }
+
+    @media (max-width: 760px) {
+      .briefing, .side-mark { display: none; }
+      .title-copy { width: 82cqw; }
+    }
+  </style>
+</head>
+<body>
+  <div class="stage-wrap">
+    <div class="stage" id="stage">
+      <canvas id="canvas" width="1280" height="720" tabindex="0"></canvas>
+      <div class="film"></div>
+      <div class="scan"></div>
+      <div class="grain"></div>
+
+      <!-- Loading screen -->
+      <div id="loading">
+        <div class="load-emblem"><div class="load-core"></div></div>
+        <div class="load-title">STOKING THE REACTOR</div>
+        <div class="load-sub">WEBGPU · LUAU · MOONLITE ENGINE</div>
+        <div class="load-bar"><span></span></div>
+      </div>
+
+      <!-- Fatal fallback -->
+      <div id="fatal">
+        <div class="fatal-badge">RENDERER OFFLINE</div>
+        <div class="fatal-title">WEBGPU REQUIRED</div>
+        <div class="fatal-msg" id="fatal-msg">This forge needs a WebGPU-capable browser.</div>
+        <div class="fatal-hint">Try Chrome / Edge 113+ or Chromium with <code>--enable-unsafe-webgpu</code> on a desktop GPU.</div>
+      </div>
+
+      <!-- Title overlay -->
+      <div id="title">
+        <div class="glow-field"></div>
+        <div class="shade"></div>
+        <div class="title-copy">
+          <div class="brand">
+            <span class="gem"></span>
+            <span>MOONLITE ENGINE</span>
+            <span class="sep"></span>
+            <span class="thin">FIRST-PERSON SHOOTER STARTER KIT</span>
+          </div>
+          <div class="logo-row">
+            <div class="logo">STARFORGE</div>
+            <div class="seal">星炉协议</div>
+          </div>
+          <div class="logo-sub"><span class="line"></span>P R O T O C O L<span class="line" style="transform:scaleX(-1)"></span></div>
+          <div class="tagline">
+            环星熔炉平台之上，零号守卫 WARDEN-OS 突破封锁。手持脉冲步枪与散射炮迎击四波机械军团：
+            右键聚焦慢镜、冲刺穿过弹幕、过载爆发，在半血展开的红色核心前击破守卫，净化炉心。
+          </div>
+          <div class="chips">
+            <span class="cyan">DUAL WEAPONS · 1 / 2</span>
+            <span class="amber">FOCUS BULLET-TIME · RMB</span>
+            <span class="red">BOSS WARDEN-OS</span>
+            <span>DASH + OVERDRIVE</span>
+          </div>
+          <div class="cta-row">
+            <button type="button" id="btn-start" class="btn-primary" disabled>
+              <span>
+                <span class="btn-main">DEPLOY TO THE FORGE</span>
+                <span class="btn-sub">CLICK TO JACK IN · CLICK AGAIN TO LOCK CURSOR</span>
+              </span>
+              <span class="btn-arrow">&#8594;</span>
+            </button>
+          </div>
+          <div class="status-line"><span id="status-dot"></span><span id="status-text">正在点燃反应堆 · STOKING THE REACTOR</span></div>
+          <div class="title-foot">
+            <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> MOVE</span>
+            <span><kbd>MOUSE</kbd> AIM · <kbd>LMB</kbd> FIRE</span>
+            <span><kbd>RMB</kbd> FOCUS</span>
+            <span><kbd>SPACE</kbd> DASH</span>
+            <span><kbd>E</kbd> RELOAD</span>
+            <span><kbd>1</kbd><kbd>2</kbd> WEAPONS</span>
+            <span><kbd>B</kbd> OVERDRIVE</span>
+          </div>
+        </div>
+
+        <div class="briefing">
+          <div class="brief-head">MISSION BRIEFING <span>04 WAVES</span></div>
+          <ul class="brief-list">
+            <li>
+              <b>01</b>
+              <div><strong>MOTES · 浮游哨兵</strong>
+                <p>环绕点射的侦察蜂群，三发脉冲即可清除，优先点名。</p></div>
+            </li>
+            <li>
+              <b>02</b>
+              <div><strong>PACK HUNTERS · 猎犬编队</strong>
+                <p>近身蓄力扑击。用散射炮迎脸轰击，或冲刺穿过扑击。</p></div>
+            </li>
+            <li>
+              <b>03</b>
+              <div><strong>SENTINEL · 重装哨兵</strong>
+                <p>三连扇形弹幕与厚重装甲，绕掩体推进、对准发光核心。</p></div>
+            </li>
+            <li class="boss">
+              <b>04</b>
+              <div><strong>WARDEN-OS · 零号守卫</strong>
+                <p>环形弹幕、螺旋齐射与扫射激光。半血进入 PHASE II，展开红色核心。</p></div>
+            </li>
+          </ul>
+          <div class="brief-foot">FOCUS SLOWS HOSTILES · DASH I-FRAMES · HEAL ORBS DROP</div>
+        </div>
+        <div class="side-mark">星炉协议 · STARFORGE PROTOCOL</div>
+      </div>
+
+      <!-- Pointer lock hint -->
+      <div id="pointer-hint"><i></i><span>点击画面锁定鼠标 · CLICK TO LOCK CURSOR</span></div>
+
+      <!-- In-game utility bar -->
+      <div id="util-bar">
+        <button type="button" id="btn-pause" title="Pause / Resume (Tab / Esc)" aria-label="Pause">
+          <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+        </button>
+        <button type="button" id="btn-mute" title="Mute / Unmute (M)" aria-label="Mute">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 9h3l4-3.5v13L7 15H4z"/><path class="mute-wave" d="M15 9.2c1.5 1.4 1.5 4.2 0 5.6"/><path class="mute-wave" d="M17.8 6.6c3 2.8 3 8 0 10.8"/>
+          </svg>
+        </button>
+        <button type="button" id="btn-full" title="Fullscreen" aria-label="Fullscreen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="forge_audio.js"></script>
+  <script>
+    var Module = {
+      canvas: document.getElementById('canvas'),
+      print: function (text) { handleEngineLog(text, false); },
+      printErr: function (text) { handleEngineLog(text, true); },
+    };
+
+    function handleEngineLog(text, isErr) {
+      if (typeof text === 'string') {
+        // Engine/Luau log lines carry a [MoonLite][INFO][Luau] prefix; match markers anywhere.
+        const stateMatch = text.match(/\[state\]\s+([0-9A-Za-z|]+)/);
+        if (stateMatch) {
+          if (window.__forgeOnState) window.__forgeOnState(stateMatch[1]);
+          return;
+        }
+        const sfxMatch = text.match(/\[sfx\]\s+([a-z_]+)/);
+        if (sfxMatch) {
+          if (window.ForgeAudio) window.ForgeAudio.sfx(sfxMatch[1]);
+          return;
+        }
+        const waveMatch = text.match(/\[wave\]\s+(\d+)/);
+        if (waveMatch) {
+          window.__forgeWave = parseInt(waveMatch[1], 10) || 1;
+          return;
+        }
+      }
+      if (isErr) console.warn('[Starforge]', text);
+      else console.log('[Starforge]', text);
+    }
+
+    (function () {
+      const canvas = document.getElementById('canvas');
+      const stage = document.getElementById('stage');
+      const loading = document.getElementById('loading');
+      const title = document.getElementById('title');
+      const fatal = document.getElementById('fatal');
+      const fatalMsg = document.getElementById('fatal-msg');
+      const statusText = document.getElementById('status-text');
+      const statusDot = document.getElementById('status-dot');
+      const btnStart = document.getElementById('btn-start');
+      const btnPause = document.getElementById('btn-pause');
+      const btnMute = document.getElementById('btn-mute');
+      const btnFull = document.getElementById('btn-full');
+      const utilBar = document.getElementById('util-bar');
+      const pointerHint = document.getElementById('pointer-hint');
+
+      let ready = false;
+      let started = false;
+      let paused = false;
+      let muted = false;
+      let hadLock = false;
+      const gameState = { mode: 'title', paused: false, wave: 0, boss: 0 };
+      window.__forgeGameState = gameState;
+      window.__forgeUiState = function () {
+        return { started: started, paused: paused, muted: muted, locked: document.pointerLockElement === canvas };
+      };
+
+      const autoplayMode = (function () {
+        try { return new URLSearchParams(location.search).has('autoplay'); } catch (e) { return false; }
+      })();
+
+      function setStatus(text, cls) {
+        statusText.textContent = text;
+        statusDot.className = cls || '';
+      }
+
+      function syncPaused(next) {
+        if (paused === next) return;
+        paused = next;
+        stage.classList.toggle('paused', paused);
+        if (window.ForgeAudio) window.ForgeAudio.setPaused(paused);
+        btnPause.classList.toggle('off', paused);
+        btnPause.innerHTML = paused
+          ? '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5l12 7-12 7z"/></svg>'
+          : '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
+        updatePointerHint();
+      }
+
+      function updatePointerHint() {
+        const show = started && !autoplayMode && gameState.mode === 'playing' && !paused && document.pointerLockElement !== canvas;
+        pointerHint.classList.toggle('visible', show);
+      }
+
+      window.__forgeFatal = function (msg) {
+        loading.classList.add('hidden');
+        title.classList.remove('visible');
+        fatalMsg.textContent = msg || 'WebGPU initialization failed.';
+        fatal.classList.add('visible');
+        setStatus('渲染器未就绪 · WebGPU 不可用', 'error');
+        console.error('[Starforge] fatal:', msg);
+      };
+
+      window.__forgeOnState = function (payload) {
+        const parts = payload.split('|');
+        const mode = parts[0] || 'playing';
+        const p = parts[1] === 'true';
+        const wave = parseInt(parts[2] || '0', 10) || 0;
+        const boss = parseInt(parts[3] || '0', 10) || 0;
+        gameState.mode = mode;
+        gameState.paused = p;
+        gameState.wave = wave;
+        gameState.boss = boss;
+        if (window.ForgeAudio) {
+          if (mode === 'victory') window.ForgeAudio.setPhase('victory');
+          else if (mode === 'dead') window.ForgeAudio.setPhase('title');
+          else if (wave >= 4 || boss >= 1) window.ForgeAudio.setPhase('boss');
+          else if (mode === 'playing') window.ForgeAudio.setPhase('combat');
+          else window.ForgeAudio.setPhase('title');
+        }
+        if (mode === 'playing' && wave === 1 && boss === 0) {
+          if (window.ForgeAudio && window.ForgeAudio.phase === 'boss') window.ForgeAudio.setPhase('combat');
+        }
+        if (mode === 'playing') {
+          if (paused !== p) syncPaused(p);
+        } else if (paused) {
+          syncPaused(false);
+        }
+        updatePointerHint();
+      };
+
+      window.__forgeReady = function () {
+        if (ready) return;
+        ready = true;
+        loading.classList.add('hidden');
+        if (autoplayMode) {
+          started = true;
+          gameState.mode = 'playing';
+          stage.classList.add('playing');
+          utilBar.classList.add('visible');
+          btnStart.disabled = true;
+          setStatus('自动演示中 · AUTOPLAY', 'ready');
+          if (window.ForgeAudio) window.ForgeAudio.setPhase('combat');
+          canvas.focus();
+          return;
+        }
+        title.classList.add('visible');
+        btnStart.disabled = false;
+        setStatus('反应堆就绪 · 点击部署', 'ready');
+      };
+
+      function startGame() {
+        if (!ready || started) return;
+        started = true;
+        gameState.mode = 'playing';
+        paused = false;
+        stage.classList.add('playing');
+        stage.classList.remove('paused');
+        title.classList.remove('visible');
+        utilBar.classList.add('visible');
+        btnStart.disabled = true;
+        if (window.ForgeAudio) {
+          window.ForgeAudio.start();
+          window.ForgeAudio.setPhase('combat');
+        }
+        try {
+          if (Module && typeof Module._forge_start === 'function') Module._forge_start();
+        } catch (e) { console.warn(e); }
+        canvas.focus();
+        updatePointerHint();
+      }
+
+      function togglePause(force) {
+        if (!started || gameState.mode !== 'playing') return;
+        const next = (typeof force === 'boolean') ? force : !paused;
+        if (next === paused) return;
+        syncPaused(next);
+        try {
+          if (Module && typeof Module._forge_toggle_pause === 'function') Module._forge_toggle_pause();
+        } catch (e) {}
+        if (window.ForgeAudio) window.ForgeAudio.sfx('click');
+        if (!paused) canvas.focus();
+        updatePointerHint();
+      }
+
+      function toggleMute() {
+        muted = !muted;
+        btnMute.classList.toggle('off', muted);
+        if (window.ForgeAudio) window.ForgeAudio.setMuted(muted);
+        try {
+          if (Module && typeof Module._forge_toggle_mute === 'function') Module._forge_toggle_mute();
+        } catch (e) {}
+        document.querySelectorAll('.mute-wave').forEach(function (w) { w.style.display = muted ? 'none' : ''; });
+        if (!muted && window.ForgeAudio) window.ForgeAudio.sfx('click');
+      }
+
+      function toggleFullscreen() {
+        try {
+          if (!document.fullscreenElement) {
+            const target = document.documentElement;
+            if (target.requestFullscreen) target.requestFullscreen().catch(function () {});
+          } else if (document.exitFullscreen) {
+            document.exitFullscreen().catch(function () {});
+          }
+        } catch (e) {}
+      }
+
+      btnStart.addEventListener('click', startGame);
+      btnPause.addEventListener('click', function () { togglePause(); });
+      btnMute.addEventListener('click', toggleMute);
+      btnFull.addEventListener('click', toggleFullscreen);
+      stage.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+      document.addEventListener('pointerlockchange', function () {
+        const locked = document.pointerLockElement === canvas;
+        if (locked) {
+          hadLock = true;
+        } else {
+          if (hadLock && started && !autoplayMode && gameState.mode === 'playing' && !paused) {
+            togglePause(true);
+          }
+          hadLock = false;
+        }
+        updatePointerHint();
+      });
+
+      window.addEventListener('keydown', function (e) {
+        if (e.repeat) return;
+        if (!started) {
+          if ((e.code === 'Enter' || e.code === 'Space') && ready) {
+            e.preventDefault();
+            startGame();
+          }
+          return;
+        }
+        if (e.code === 'Escape' || e.code === 'KeyP') {
+          e.preventDefault();
+          togglePause();
+        } else if (e.code === 'KeyM') {
+          e.preventDefault();
+          toggleMute();
+        } else if (e.code === 'KeyR') {
+          if (gameState.mode === 'playing' && paused) {
+            togglePause(false);
+          } else if (gameState.mode === 'victory' || gameState.mode === 'dead') {
+            try {
+              if (Module && typeof Module._forge_restart === 'function') Module._forge_restart();
+            } catch (err) {}
+          }
+        }
+      });
+
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden && started && gameState.mode === 'playing' && !paused) togglePause(true);
+      });
+
+      // Safety timeout if the wasm never starts the WebGPU frame loop.
+      setTimeout(function () {
+        if (!ready && !fatal.classList.contains('visible')) {
+          window.__forgeFatal('Timed out while waiting for the WebGPU renderer.');
+        }
+      }, 20000);
+    })();
+  </script>
+  <script src="moonlite_starforge.js"></script>
+</body>
+</html>
