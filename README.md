@@ -1,0 +1,245 @@
+# MoonLite Engine Starter Kits
+
+English | [简体中文](README.zh-CN.md)
+
+**19 pure-Luau gameplay starter kits** built for MoonLite Engine, following the game-type table in [`design/game-types.md`](../design/game-types.md).
+Each kit is a runnable, readable, hackable mini-game: all gameplay logic lives in `scripts/kits/<kit>/main.luau`, with zero game-side C/C++ code; all 3D visuals are procedurally generated through the engine's generic `moonlite.*` bindings (unit cubes + PBR materials + UI + particles/lights/procedural SFX), with no external art or audio assets.
+
+Every kit provides:
+- A clear core gameplay loop with interactive controls;
+- `--dev-flag autoplay=1` headless auto-completion (for regression testing, printing `[selftest] PASS <kit> ...`);
+- A 3D scene, HUD, hit/pickup feedback, and procedural sound effects;
+- Plenty of extension points (data-table driven: waves, cards, rooms, recipes, enemy stats, etc.).
+
+---
+
+## 1. Directory Structure
+
+```
+starter-kits/
+├── README.md                     # English README (default)
+├── README.zh-CN.md               # Chinese README
+├── scripts/
+│   ├── main.luau                 # Dispatch entry: --dev-flag kit=<name>
+│   ├── common/                   # Tiny shared framework for all 19 kits
+│   │   ├── input.luau            # Unified input semantics (buttons/pointer/number keys/autoplay)
+│   │   ├── mathx.luau            # clamp/lerp/damp/2D-3D distance/facing quaternion/shuffle
+│   │   ├── gfx.luau              # Cube entities, deferred scaling, batched per-frame Transform submit, lights/particles/camera
+│   │   ├── ui.luau               # Immediate-mode UI: panels/centered text/progress bars/buttons/word wrap/history panel
+│   │   └── test.luau             # Headless selftest logging and watchdog
+│   └── kits/
+│       ├── action/main.luau          # ACT
+│       ├── platformer/main.luau      # Platformer
+│       ├── fps/main.luau             # FPS
+│       ├── tps/main.luau             # TPS
+│       ├── fighting/main.luau        # FTG
+│       ├── rpg/main.luau             # RPG
+│       ├── arpg/main.luau            # ARPG
+│       ├── puzzle/main.luau          # AVG / Puzzle
+│       ├── visual_novel/main.luau    # VN
+│       ├── rts/main.luau             # RTS
+│       ├── tbs/main.luau             # TBS / 4X
+│       ├── moba/main.luau            # MOBA
+│       ├── sim/main.luau             # SIM
+│       ├── ccg/main.luau             # CCG / DBG
+│       ├── metroidvania/main.luau    # Metroidvania
+│       ├── roguelike/main.luau       # Roguelike / Roguelite
+│       ├── soulslike/main.luau       # Soulslike
+│       ├── sandbox/main.luau         # Sandbox / Survival
+│       └── battle_royale/main.luau   # Battle Royale
+└── tools/
+    ├── run_kit.sh                # Launch a single kit through moonlite_app_runner
+    └── test_all.sh               # Headlessly run all 19 kits and verify PASS
+```
+
+This directory itself is a `moonlite_app_runner` project: `scripts/` is the Luau module root, `--entry` defaults to `main`, and `scripts/main.luau` loads the selected kit from `--dev-flag kit=<name>`; you can also use `--entry kits/<name>/main` directly.
+
+---
+
+## 2. Quick Start
+
+### 2.1 Build the Runner
+
+`starter-kits` launches through the generic `moonlite_app_runner` (located at `../game-samples/app_runner` in the workspace).
+
+```bash
+# From the moonlite-engine workspace root
+cmake -S game-samples -B game-samples/build-native -G Ninja \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DMOONLITE_ENABLE_WEBGPU=OFF \
+  -DMOONLITE_ENABLE_SDL3=OFF
+cmake --build game-samples/build-native --target moonlite_app_runner -j
+```
+
+> For **interactive windowed play**, use a build with SDL3 (plus the WebGPU/wgpu backend when rendering is needed) and pass `--sdl`:
+> ```bash
+> cmake -S game-samples -B game-samples/build-sdl -G Ninja \
+>   -DCMAKE_BUILD_TYPE=Release -DMOONLITE_ENABLE_SDL3=ON
+> cmake --build game-samples/build-sdl --target moonlite_app_runner -j
+> ./starter-kits/tools/run_kit.sh platformer --sdl
+> ```
+> In headless/no-GPU environments (such as CI), use `--dev-flag autoplay=1 --frames N` for logic selftests.
+
+### 2.2 Launch a Kit
+
+```bash
+# From the starter-kits directory (defaults to ../game-samples/build-native/moonlite_app_runner)
+./tools/run_kit.sh fps --dev-flag autoplay=1 --frames 1200
+./tools/run_kit.sh platformer --sdl        # requires an SDL-enabled runner
+./tools/run_kit.sh fighting --sdl --frames 0
+
+# Or invoke the runner directly (any runner path works)
+moonlite_app_runner starter-kits --dev-flag kit=ccg --dev-flag autoplay=1 --frames 1800
+
+# You can also use a kit module as the entry directly
+moonlite_app_runner starter-kits --entry kits/puzzle/main --dev-flag autoplay=1 --frames 1200
+```
+
+The `MOONLITE_APP_RUNNER` environment variable overrides the default runner path used by `tools/*.sh`.
+
+### 2.3 Verify All Starter Kits
+
+```bash
+./tools/test_all.sh
+```
+
+The script runs `moonlite_app_runner starter-kits --dev-flag kit=<kit> --dev-flag autoplay=1 --frames 3600` for each of the 19 kits and checks for the `[selftest] PASS <kit>` marker. Current result:
+
+```
+  PASS  action         [selftest] PASS action waves=3 kills=15 score=2550 hp=112 time=12.3s
+  PASS  platformer     [selftest] PASS platformer time=9.18s coins=7/8 deaths=0
+  PASS  fps            [selftest] PASS fps waves=3 kills=15 shots=47 acc=100% time=10.1s
+  PASS  tps            [selftest] PASS tps waves=2 kills=9 hp=96 deaths=0 time=6.3s
+  PASS  fighting       [selftest] PASS fighting rounds=2-0 time=19.7s
+  PASS  rpg            [selftest] PASS rpg battles=2 potions=2 aria_lv=2 lyra_lv=2
+  PASS  arpg           [selftest] PASS arpg level=3 kills=5 loot=5 atk=23 hp=96 time=4.7s
+  PASS  puzzle         [selftest] PASS puzzle rooms=3 moves=6 time=5.0s
+  PASS  visual_novel   [selftest] PASS visual_novel ending=answered choices=2 time=4.0s
+  PASS  rts            [selftest] PASS rts time=9.5s marines=6 workers=4 core_hp=260
+  PASS  tbs            [selftest] PASS tbs rounds=4 survivors=3 time=3.4s
+  PASS  moba           [selftest] PASS moba time=8.9s level=1 crystals=18 blue_core=240
+  PASS  sim            [selftest] PASS sim credits=64 buildings=7 time=12.0s
+  PASS  ccg            [selftest] PASS ccg deck=10 hp=30 turns=8 time=4.8s
+  PASS  metroidvania   [selftest] PASS metroidvania rooms=4 dash=true deaths=0 time=11.0s
+  PASS  roguelike      [selftest] PASS roguelike floor=3 turns=54 hp=18 atk=14 seed=1337 time=5.0s
+  PASS  soulslike      [selftest] PASS soulslike deaths=0 flasks=3 souls=234 time=19.1s
+  PASS  sandbox        [selftest] PASS sandbox time=30.0s harvested=36 wood=2 stone=5 food=7 deaths=0
+  PASS  battle_royale  [selftest] PASS battle_royale kills=7 hp=185 time=4.8s
+--------------------------------------------
+starter-kits: 19 passed, 0 failed
+```
+
+(Kits that use `math.random`, such as `fighting` / `ccg` / `soulslike`, may show slightly different times/HP, but all of them still finish within the watchdog time.)
+
+---
+
+## 3. Unified Control Conventions
+
+Both the Web and SDL3 hosts map the same key set to `moonlite.input()`, and all starter kits share the following semantics (see `scripts/common/input.luau`):
+
+| Input | Engine field / bit | Semantic constant | Typical use |
+| --- | --- | --- | --- |
+| WASD / arrow keys | `move_x`, `move_y` (`W` is +Y) | — | Movement / cursor / selection |
+| Mouse position | `mouse_x`, `mouse_y` (normalized [0,1]) | — | Click selection, aiming, buttons |
+| Mouse motion | `look_dx`, `look_dy` (requires `moonlite.set_mouse_capture(true)`) | — | FPS/TPS camera rotation |
+| Left button / Fire | `buttons/pressed` bit 0 | `input.PRIMARY` | Attack, confirm, click, harvest |
+| Right button / Shockwave | bit 1 | `input.SECONDARY` | Heavy attack, block, cancel, attack-move |
+| Space / Dash | bit 2 | `input.JUMP` | Jump, dodge, dash, end turn |
+| F / Q / Flare | bit 3 | `input.ABILITY` | Skills, heavy attack, air dash |
+| E / SwitchWeapon | bit 4 | `input.INTERACT` | Interact, drink potion, auto mode, eat |
+| Tab / F1 | bit 5 | `input.UI` | Open backlog, reset, toggle mouse capture |
+| B / Berserk | bit 6 | `input.ULT` | Ultimate skill (full meter / super) |
+| Number keys 1..6 | `state.viz` (0..5, pressed this frame) | `input.number(inp)` | Menus / cards / recipes / options |
+
+> Note: `moonlite.input()` returns a fresh state table each frame; `pressed` is edge-triggered (true only on the frame the key goes down).
+
+---
+
+## 4. Type → Starter-Kit Mapping
+
+| game-types.md category | Starter-kit | Directory | Core gameplay loop | Controls |
+| --- | --- | --- | --- | --- |
+| Action ACT | **Blade Echo** | `action` | Read enemy wind-ups → 3-hit light combo / heavy spin / dodge with i-frames → clear 3 enemy waves, combo & style score | WASD move, mouse aim, LMB light, RMB heavy, SPACE dodge |
+| Platformer | **Lumen Leap** | `platformer` | Run & jump + coyote time + jump buffer + hold to jump higher; collect shards, ride moving platforms, avoid spikes/pits, reach the beacon | A/D, SPACE (can click the end panel to replay) |
+| First-Person Shooter FPS | **Range Protocol** | `fps` | First-person mouse look + WASD strafe, raycast hits, magazine/reload, 3 waves of moving drones | WASD, mouse, LMB fire, E reload, TAB toggle mouse capture |
+| Third-Person Shooter TPS | **Cover Shift** | `tps` | Over-the-shoulder camera, cover damage reduction (E enter/exit cover), peek & burst fire, roll i-frames, 2 waves of turret drones | WASD, mouse, LMB fire, E cover, SPACE roll, TAB release mouse |
+| Fighting FTG | **Rift Duel** | `fighting` | Frame data (startup/active/recovery), hit/block/hitstun/knockback, super meter, best-of-three vs AI | A/D move, LMB light, F heavy, hold RMB block, SPACE dash, B super |
+| Role-Playing RPG | **Emberkeep Chronicle** | `rpg` | Opening two-choice story branch → two turn-based party battles (speed-ordered turn queue, attack/skill/defend/potion, level-ups) | Click buttons with mouse or 1..4 to pick commands; Space confirm story/continue |
+| Action RPG ARPG | **Hollow Vow** | `arpg` | Explore the minimap → clear camps → pick up random drops with affixes (weapon/armor/move speed) → level up and grow stronger → defeat the Boss | WASD, LMB slash, F/Q whirlwind, SPACE dodge; drops auto-magnetize |
+| Adventure / Puzzle AVG / Puzzle | **Prism Vault** | `puzzle` | Rotate `/` and `\` mirrors on a 6×6 board to steer the emitter beam into the prism; three progressively harder rooms | Click a mirror with mouse (camera ray → ground intersection) or WASD cursor + E rotate, TAB reset |
+| Visual Novel VN | **Last Signal** | `visual_novel` | Typewriter text, branching choices, persistent flags, history backlog, three endings; scene color palette changes per node | LMB/SPACE advance, 1/2 choose, TAB backlog, E auto mode |
+| Real-Time Strategy RTS | **Tidebound Command** | `rts` | Workers auto-mine and return to base → spend crystals to train workers / marines (1/2) → select units and right-click to attack-move → destroy the enemy core; enemies keep spawning raiders | LMB select, SPACE select all marines, RMB attack-move, 1 worker, 2 marine |
+| Turn-Based Strategy TBS / 4X | **Iron Tactics** | `tbs` | 7×5 tactics grid: each unit gets one move + one attack per turn; cover damage reduction, blocking obstacles; wipe out all enemies | LMB select/move/attack, SPACE end turn, TAB restart |
+| MOBA | **Aegis Lane** | `moba` | Single-lane tower push: minion waves auto-fight, last-hit to level up, Q/W/R skill cooldowns & mana costs, towers/core, enemy hero AI & respawn | WASD, LMB basic attack, F/Q Q cleave, E W heal, B R nova |
+| Simulation SIM | **Lunar Outpost** | `sim` | 5×5 tile production chain: solar power → miner drills ore → hydroponics grows food → fabricator converts ore+food into launch quota; brownout/missing-input feedback | 1..4 select building, LMB place on an empty tile, RMB cancel |
+| Card Game CCG / DBG | **Starlit Deck** | `ccg` | 3 energy and draw 5 cards per turn; read enemy intents to attack/defend/heal; after each victory pick 1 of 3 card rewards to add to the deck, clear two battles | 1..5 or click cards to play, SPACE/button end turn, 1..3 pick reward |
+| Metroidvania | **Vesper Hollow** | `metroidvania` | Four-room hub: climb platforms in the Atrium to get Aether Dash, unlock the barrier, air-dash across the Gallery abyss to reach the Sanctum altar; HUD shows exploration/ability locks | A/D, SPACE jump, F/Q air dash |
+| Roguelike / Roguelite | **Dungeon of Echoes** | `roguelike` | Seeded 3-floor dungeon generation: turn-based grid movement/bump attacks, enemy turns, healing drops, stairs down, pick 1 of 3 blessings per floor (attack/HP/heal); death restarts with a new seed | WASD/arrow keys move on the grid, 1..3 pick blessing |
+| Soulslike | **Ashen Vigil** | `soulslike` | Stamina management: light/heavy attacks drain stamina, roll with i-frames, 3 flasks, Boss red-circle/dash telegraphs with phase-2 speed-up; death resets the Boss at the bonfire | WASD, LMB light, F/Q heavy, SPACE roll, E flask |
+| Sandbox / Survival | **Driftwood Atoll** | `sandbox` | Gather trees/stone/bushes (nodes respawn) → craft stone axe/campfire/shelter → eat berries to hold off hunger, stay near fire at night against cold → survive two nights | WASD, LMB gather, E eat berry, 1 axe, 2 campfire, 3 shelter |
+| Battle Royale | **Last Beacon** | `battle_royale` | 7 AIs brawl with you + a shrinking energy ring; pick up weapons/armor/medkits to power up, take damage outside the ring; be the last one standing | WASD, LMB auto-aim fire at nearest enemy, SPACE dash, walk over supply crates to auto-pick up |
+
+---
+
+## 5. Shared Framework (`scripts/common/`)
+
+### `input.luau`
+- Semantic button-bit constants (`PRIMARY`/`SECONDARY`/`JUMP`/`ABILITY`/`INTERACT`/`UI`/`ULT`).
+- `poll()` wraps `moonlite.input()`, exposing `down/pressed/bit`, `axis_x/axis_y`, `number(inp)`, `pointer`, `autoplay()`, `flag()`.
+
+### `mathx.luau`
+- `clamp/lerp/damp/sign/approach`, 2D/3D length & distance, `norm2/norm3`, `yaw_to`, `yaw_quat`, `circle_overlap`, easing, and `shuffle`.
+
+### `gfx.luau`
+- `setup(opts)`: unified clear color, main directional light, PostFX (exposure/Bloom/SSR/IBL).
+- `box(x,y,z,sx,sy,sz,r,g,b,opts)`: spawns a cube entity (Transform + MeshRenderer + PBR RenderMaterial, optionally with light/transparency/emissive/initial yaw).
+- **Deferred scale queue**: the engine's `set_scale` requires the entity's Transform to exist already (the command queue commits next frame), so `gfx.update()` retries `pcall(moonlite.set_scale, ...)` at the start of every frame until it succeeds; all kits use it to avoid losing first-frame scales.
+- `move / move_q / park / begin / commit`: collect dynamic entities each frame into a buffer with a 16-byte header + 48-byte quaternion packets and call `moonlite.commit_transforms` once (the same zero-copy path as the engine's bundled Luau samples).
+- `set_color/set_emissive/set_alpha`, `light/emit/shock/tone`, `cam_topdown/cam_side/cam_behind`.
+
+### `ui.luau`
+- `begin(inp)` reads viewport pixels and normalized mouse/click edges; `rect/panel/text/text_shadow/text_width/text_center/text_right/paragraph/wrap/bar/button/header/hint/center_panel`.
+- The built-in font atlas is ASCII (CJK is available when using a system TTF or `--ui-font`); therefore all HUD text is in English to avoid `?` when no font resources are present.
+
+### `test.luau`
+- `init(name)`, `log`, `pass/fail/check`, `watchdog(seconds)`. The success marker format is `[selftest] PASS <kit> <details>`, aggregated by `tools/test_all.sh`.
+
+---
+
+## 6. Engine-side Companion Enhancements & Fixes
+
+While building the starter kits, the following enhancements were made to `moonlite-engine` to fill real gameplay gaps (so that types such as FPS/TPS could be implemented):
+
+1. **Relative mouse look (mouse capture)**
+   - Added the `PlatformHost::set_mouse_capture(bool)` virtual interface; `HeadlessPlatformHost` is a no-op.
+   - Web host (`platform_host.cpp`): `EM_JS` maintains a `capture` flag; when enabled it requests Pointer Lock on `#canvas` (falling back to plain mousemove without a user gesture), listens to `mousemove` `movementX/Y`, and scales them into `look_dx/look_dy`; when disabled it exits Pointer Lock and restores the cursor.
+   - SDL3 host (`sdl_platform_host.cpp`): uses `SDL_SetWindowRelativeMouseMode` + `SDL_GetRelativeMouseState` to fill `look_dx/look_dy`.
+   - New script binding `moonlite.set_mouse_capture(enabled: boolean)` (`luau_vm.hpp/.cpp`, `engine.cpp` ScriptBridge, API registry, automatically emitted into the `.d.luau` type declarations by `generate_d_luau()`).
+   - Consumers: `fps` / `tps` starter kits (TAB toggles capture).
+2. **Camera aspect ratio fix**
+   - The PreRender phase of `MoonLiteEngine::tick` now updates `camera_.aspect = width / height` from the host viewport. Previously `camera_.aspect` was fixed at 16:9, stretching non-16:9 windows/canvases horizontally.
+3. **Note on scaling deferred-created entities**
+   - `moonlite.set_scale` still requires the entity to already have a Transform; the starter-kit shared layer's `gfx.update()` retries with `pcall` to handle deferred Transforms (no changes to the ECS command model needed).
+
+---
+
+## 7. How to Add a Starter Kit
+
+1. Create a module at `scripts/kits/<name>/main.luau` returning `{ on_init, on_update }`.
+2. Require `common/gfx`, `common/input`, `common/ui`, `common/mathx`, `common/test`, and in `on_init()`:
+   - `test.init("<name>")`, `state.autoplay = input.autoplay()`;
+   - `gfx.setup({...})` to set the mood;
+   - use `gfx.box(...)` to spawn the scene/entities; pool dynamic entities and in `on_update` do `gfx.begin() ... gfx.move/park ... gfx.commit()`.
+3. In `on_update(dt)` update game logic and HUD (draw after `ui.begin(inp)`), and call `test.watchdog(seconds)`.
+4. Write a `state.autoplay` auto-completion path that calls `test.pass("...")` (or `test.fail`) when complete.
+5. Add the kit name to the `KITS` array in `tools/test_all.sh` and the `scripts/main.luau` comments, then run `./tools/test_all.sh` to verify.
+
+---
+
+## 8. Suggested Extension Directions
+
+- **Data-driven**: `WAVES` / `CARDS` / `ROOMS` / `RECIPES` / `BUILD_ORDER` / `LOOT_TABLE` etc. are all grouped at the top of each kit; tweak numbers before expanding systems.
+- **Art upgrade**: everything is currently procedural cubes + emissive materials; replace `gfx.box` with custom meshes or scenes/prefabs (`moonlite.load_scene` / `moonlite.instantiate_prefab`).
+- **UI**: `ui.luau` is a replaceable immediate-mode layer; for a Chinese UI, load a CJK TTF at host startup with `--ui-font` (or embed a font asset), then switch the HUD strings to Chinese.
+- **Networking**: `relay_arena_luau` / the engine's `moonlite.net_*` bindings can combine with `moba`, `battle_royale`, `fighting`, etc. for state sync.
+- **Physics**: collisions are currently mostly analytic Luau geometry (AABB/circle/ray intersection), which suits starter-kit readability; when real rigid bodies are needed, wire in `moonlite.add_rigidbody`, `poll_collisions`, `raycast_batch`.

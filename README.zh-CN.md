@@ -1,0 +1,245 @@
+# MoonLite Engine Starter Kits
+
+[English](README.md) | 简体中文
+
+按照 [`design/game-types.md`](../design/game-types.md) 中的游戏类型表，为 MoonLite Engine 制作的 **19 个纯 Luau gameplay starter-kit**。
+每个 kit 都是一个可直接运行、可读、可改的迷你游戏：玩法逻辑全部在 `scripts/kits/<kit>/main.luau` 中，不包含任何游戏侧 C/C++ 代码；3D 画面全部由引擎的通用 `moonlite.*` 绑定程序化生成（单位立方体 + PBR 材质 + UI + 粒子/灯光/程序化音效），不依赖外部美术或音频资产。
+
+所有 kit 都提供：
+- 清晰的核心玩法循环（Core Loop）与可交互操作；
+- `--dev-flag autoplay=1` 无头自动通关（用于回归测试，输出 `[selftest] PASS <kit> ...`）；
+- 3D 场景、HUD、受击/拾取反馈与程序化音效；
+- 大量可扩展点（数据表驱动：波次、卡牌、房间、配方、敌人属性等）。
+
+---
+
+## 1. 目录结构
+
+```
+starter-kits/
+├── README.md                     # 英文说明（默认）
+├── README.zh-CN.md               # 中文说明（本文件）
+├── scripts/
+│   ├── main.luau                 # 调度入口：--dev-flag kit=<name>
+│   ├── common/                   # 19 个 kit 共用的迷你框架
+│   │   ├── input.luau            # 统一输入语义层（按键位/指针/数字键/autoplay）
+│   │   ├── mathx.luau            # clamp/lerp/damp/2D-3D 距离/朝向四元数/洗牌
+│   │   ├── gfx.luau              # 立方体实体、延迟缩放、每帧批量 Transform 提交、灯光/粒子/相机
+│   │   ├── ui.luau               # 即时模式 UI：面板/文字居中/进度条/按钮/自动换行/历史面板
+│   │   └── test.luau             # 无头自测日志与 watchdog
+│   └── kits/
+│       ├── action/main.luau          # ACT
+│       ├── platformer/main.luau      # Platformer
+│       ├── fps/main.luau             # FPS
+│       ├── tps/main.luau             # TPS
+│       ├── fighting/main.luau        # FTG
+│       ├── rpg/main.luau             # RPG
+│       ├── arpg/main.luau            # ARPG
+│       ├── puzzle/main.luau          # AVG / Puzzle
+│       ├── visual_novel/main.luau    # VN
+│       ├── rts/main.luau             # RTS
+│       ├── tbs/main.luau             # TBS / 4X
+│       ├── moba/main.luau            # MOBA
+│       ├── sim/main.luau             # SIM
+│       ├── ccg/main.luau             # CCG / DBG
+│       ├── metroidvania/main.luau    # Metroidvania
+│       ├── roguelike/main.luau       # Roguelike / Roguelite
+│       ├── soulslike/main.luau       # Soulslike
+│       ├── sandbox/main.luau         # Sandbox / Survival
+│       └── battle_royale/main.luau   # Battle Royale
+└── tools/
+    ├── run_kit.sh                # 通过 moonlite_app_runner 启动单个 kit
+    └── test_all.sh               # 无头自动跑完 19 个 kit 并校验 PASS
+```
+
+这个目录本身就是一个 `moonlite_app_runner` 项目：`scripts/` 是 Luau 模块根目录，`--entry` 默认 `main`，由 `scripts/main.luau` 根据 `--dev-flag kit=<name>` 载入对应 kit；也可以直接 `--entry kits/<name>/main`。
+
+---
+
+## 2. 快速开始
+
+### 2.1 准备运行器
+
+`starter-kits` 通过通用的 `moonlite_app_runner` 启动（仓库中位于 `../game-samples/app_runner`）。
+
+```bash
+# 在 moonlite-engine 工作区根目录下
+cmake -S game-samples -B game-samples/build-native -G Ninja \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DMOONLITE_ENABLE_WEBGPU=OFF \
+  -DMOONLITE_ENABLE_SDL3=OFF
+cmake --build game-samples/build-native --target moonlite_app_runner -j
+```
+
+> 若要 **窗口交互游玩**，请使用带 SDL3（以及需要画面时的 WebGPU/wgpu 后端）的构建，并加 `--sdl`：
+> ```bash
+> cmake -S game-samples -B game-samples/build-sdl -G Ninja \
+>   -DCMAKE_BUILD_TYPE=Release -DMOONLITE_ENABLE_SDL3=ON
+> cmake --build game-samples/build-sdl --target moonlite_app_runner -j
+> ./starter-kits/tools/run_kit.sh platformer --sdl
+> ```
+> 无窗口/无 GPU 环境（如 CI）可用 `--dev-flag autoplay=1 --frames N` 运行逻辑自测。
+
+### 2.2 启动一个 kit
+
+```bash
+# 从 starter-kits 目录（默认查找 ../game-samples/build-native/moonlite_app_runner）
+./tools/run_kit.sh fps --dev-flag autoplay=1 --frames 1200
+./tools/run_kit.sh platformer --sdl        # 需要 SDL 构建的 runner
+./tools/run_kit.sh fighting --sdl --frames 0
+
+# 或直接调用 runner（可指定任意 runner 路径）
+moonlite_app_runner starter-kits --dev-flag kit=ccg --dev-flag autoplay=1 --frames 1800
+
+# 也可以直接以 kit 模块为入口
+moonlite_app_runner starter-kits --entry kits/puzzle/main --dev-flag autoplay=1 --frames 1200
+```
+
+`MOONLITE_APP_RUNNER` 环境变量可以覆盖 `tools/*.sh` 默认的 runner 路径。
+
+### 2.3 验证全部 starter-kit
+
+```bash
+./tools/test_all.sh
+```
+
+该脚本对 19 个 kit 依次执行 `moonlite_app_runner starter-kits --dev-flag kit=<kit> --dev-flag autoplay=1 --frames 3600`，检查每个 kit 的 `[selftest] PASS <kit>` 标记。当前结果：
+
+```
+  PASS  action         [selftest] PASS action waves=3 kills=15 score=2550 hp=112 time=12.3s
+  PASS  platformer     [selftest] PASS platformer time=9.18s coins=7/8 deaths=0
+  PASS  fps            [selftest] PASS fps waves=3 kills=15 shots=47 acc=100% time=10.1s
+  PASS  tps            [selftest] PASS tps waves=2 kills=9 hp=96 deaths=0 time=6.3s
+  PASS  fighting       [selftest] PASS fighting rounds=2-0 time=19.7s
+  PASS  rpg            [selftest] PASS rpg battles=2 potions=2 aria_lv=2 lyra_lv=2
+  PASS  arpg           [selftest] PASS arpg level=3 kills=5 loot=5 atk=23 hp=96 time=4.7s
+  PASS  puzzle         [selftest] PASS puzzle rooms=3 moves=6 time=5.0s
+  PASS  visual_novel   [selftest] PASS visual_novel ending=answered choices=2 time=4.0s
+  PASS  rts            [selftest] PASS rts time=9.5s marines=6 workers=4 core_hp=260
+  PASS  tbs            [selftest] PASS tbs rounds=4 survivors=3 time=3.4s
+  PASS  moba           [selftest] PASS moba time=8.9s level=1 crystals=18 blue_core=240
+  PASS  sim            [selftest] PASS sim credits=64 buildings=7 time=12.0s
+  PASS  ccg            [selftest] PASS ccg deck=10 hp=30 turns=8 time=4.8s
+  PASS  metroidvania   [selftest] PASS metroidvania rooms=4 dash=true deaths=0 time=11.0s
+  PASS  roguelike      [selftest] PASS roguelike floor=3 turns=54 hp=18 atk=14 seed=1337 time=5.0s
+  PASS  soulslike      [selftest] PASS soulslike deaths=0 flasks=3 souls=234 time=19.1s
+  PASS  sandbox        [selftest] PASS sandbox time=30.0s harvested=36 wood=2 stone=5 food=7 deaths=0
+  PASS  battle_royale  [selftest] PASS battle_royale kills=7 hp=185 time=4.8s
+--------------------------------------------
+starter-kits: 19 passed, 0 failed
+```
+
+（`fighting` / `ccg` / `soulslike` 等含 `math.random` 的 kit，耗时/血量可能略有浮动，但都能在 watchdog 时间内通关。）
+
+---
+
+## 3. 统一控制约定
+
+Web 与 SDL3 宿主都把同一套按键映射到 `moonlite.input()`，所有 starter-kit 共用以下语义（见 `scripts/common/input.luau`）：
+
+| 输入 | 引擎字段 / 位 | 语义常量 | 常见用途 |
+| --- | --- | --- | --- |
+| WASD / 方向键 | `move_x`, `move_y`（`W` 为 +Y） | — | 移动 / 光标 / 选择 |
+| 鼠标位置 | `mouse_x`, `mouse_y`（归一化 [0,1]） | — | 点击选择、瞄准、按钮 |
+| 鼠标移动 | `look_dx`, `look_dy`（需 `moonlite.set_mouse_capture(true)`） | — | FPS/TPS 视角旋转 |
+| 左键 / Fire | `buttons/pressed` bit 0 | `input.PRIMARY` | 攻击、确认、点击、采集 |
+| 右键 / Shockwave | bit 1 | `input.SECONDARY` | 重击、格挡、取消、攻击移动 |
+| 空格 / Dash | bit 2 | `input.JUMP` | 跳跃、闪避、冲刺、结束回合 |
+| F / Q / Flare | bit 3 | `input.ABILITY` | 技能、重击、空中冲刺 |
+| E / SwitchWeapon | bit 4 | `input.INTERACT` | 交互、喝药、自动模式、进食 |
+| Tab / F1 | bit 5 | `input.UI` | 打开 backlog / 重置 / 开关鼠标捕获 |
+| B / Berserk | bit 6 | `input.ULT` | 终极技能（满能量/大招） |
+| 数字键 1..6 | `state.viz`（0..5，当帧按下） | `input.number(inp)` | 菜单/卡牌/配方/选项 |
+
+> 注意：`moonlite.input()` 每帧返回新的状态表；`pressed` 是边沿触发（按下当帧为真）。
+
+---
+
+## 4. 类型 → Starter-Kit 对照表
+
+| game-types.md 类别 | Starter-kit | 目录 | 核心玩法循环 | 交互方式 |
+| --- | --- | --- | --- | --- |
+| 动作 ACT | **Blade Echo** | `action` | 读敌人前摇 → 3 段轻击连招/重击旋风/带无敌帧的闪避 → 清 3 波敌人，连击与风格分 | WASD 移动、鼠标朝向、LMB 轻击、RMB 重击、SPACE 闪避 |
+| 平台跳跃 Platformer | **Lumen Leap** | `platformer` | 跑跳 + 土狼时间 + 跳跃缓冲 + 长按跳更高；吃光片、踩移动平台、避开尖刺/深坑，到达信标 | A/D、SPACE（可点击终点面板重玩） |
+| 第一人称射击 FPS | **Range Protocol** | `fps` | 第一人称鼠标视角 + WASD 平移、射线命中、弹匣/换弹、3 波移动无人机 | WASD、鼠标、LMB 射击、E 换弹、TAB 开关鼠标捕获 |
+| 第三人称射击 TPS | **Cover Shift** | `tps` | 越肩镜头、掩体减伤（E 进/出掩体）、探头点射、翻滚无敌帧、2 波炮塔无人机 | WASD、鼠标、LMB 射击、E 掩体、SPACE 翻滚、TAB 释放鼠标 |
+| 格斗 FTG | **Rift Duel** | `fighting` | 帧数据（startup/active/recovery）、命中/被格挡/硬直/击退、超必杀槽、三局两胜对战 AI | A/D 移动、LMB 轻击、F 重击、按住 RMB 格挡、SPACE 冲刺、B 超杀 |
+| 角色扮演 RPG | **Emberkeep Chronicle** | `rpg` | 开场二选一剧情分支 → 两场回合制队伍战（速度序回合队列、攻击/技能/防御/药水、升级） | 鼠标点击按钮或 1..4 选择指令；Space 确认剧情/继续 |
+| 动作角色扮演 ARPG | **Hollow Vow** | `arpg` | 探索小地图 → 清营地 → 拾取带词缀的随机掉落（武器/护甲/移速）→ 升级变强 → 击败 Boss | WASD、LMB 斩击、F/Q 旋风斩、SPACE 闪避；掉落自动吸附 |
+| 冒险解谜 AVG / Puzzle | **Prism Vault** | `puzzle` | 6×6 棋盘旋转 `/` 与 `\` 反射镜，让发射器光束射中棱镜；三间逐步进阶的关卡 | 鼠标点击镜面（相机射线→地面求交）或 WASD 光标 + E 旋转、TAB 重置 |
+| 视觉小说 VN | **Last Signal** | `visual_novel` | 打字机文本、分支选项、标记持久化、历史 backlog、三种结局；场景配色随节点变化 | LMB/SPACE 推进、1/2 选项、TAB backlog、E 自动模式 |
+| 即时战略 RTS | **Tidebound Command** | `rts` | 工人自动采矿回城 → 花水晶训练工人/陆战队（1/2）→ 选中单位右键攻击移动 → 推掉敌方核心；敌方持续刷劫掠者 | LMB 选中、SPACE 全选陆战队、RMB 攻击移动、1 工人、2 陆战队 |
+| 回合制策略 TBS / 4X | **Iron Tactics** | `tbs` | 7×5 战棋：每单位每回合一次移动 + 一次攻击；掩体减伤、障碍阻挡；清光敌人 | LMB 选/移动/攻击、SPACE 结束回合、TAB 重开 |
+| MOBA | **Aegis Lane** | `moba` | 单线推塔：兵线自动交战、补刀升级、Q/W/R 技能冷却与蓝耗、防御塔/核心、敌方英雄 AI 与重生 | WASD、LMB 普攻、F/Q Q 顺劈、E W 治疗、B R 新星 |
+| 模拟经营 SIM | **Lunar Outpost** | `sim` | 5×5 地块生产链：太阳能供电 → 矿机采矿 → 水培产粮 → 制造机把矿+粮转为发射配额；有断电/缺料反馈 | 1..4 选建筑、LMB 在空地放置、RMB 取消 |
+| 卡牌构筑 CCG / DBG | **Starlit Deck** | `ccg` | 每回合 3 能量抽 5 牌；看敌方意图决定攻/防/回复；击败敌人后三选一卡牌奖励加入卡组，两场战斗通关 | 1..5 或点击卡牌出牌、SPACE/按钮结束回合、1..3 选奖励 |
+| 类银河恶魔城 Metroidvania | **Vesper Hollow** | `metroidvania` | 四个房间的箱庭：在 Atrium 攀爬平台取得 Aether Dash，解锁屏障，空中冲刺越过 Gallery 深渊，到达 Sanctum 祭坛；HUD 显示探索度/能力锁 | A/D、SPACE 跳跃、F/Q 空中冲刺 |
+| 肉鸽 Roguelike / Roguelite | **Dungeon of Echoes** | `roguelike` | 种子化随机生成 3 层地牢：回合制走格/撞击攻击、敌人回合、回血掉落、楼梯下楼、每层三选一祝福（攻击/血量/回血）；死亡换种子重开 | WASD/方向键走格、1..3 选祝福 |
+| 魂类 Soulslike | **Ashen Vigil** | `soulslike` | 体力条管理：轻/重攻击耗体力、翻滚带无敌帧、3 瓶药、Boss 红圈/突进预警与二阶段加速；死亡回篝火重置 Boss | WASD、LMB 轻击、F/Q 重击、SPACE 翻滚、E 药瓶 |
+| 沙盒生存 Sandbox / Survival | **Driftwood Atoll** | `sandbox` | 采集树/石/灌木（节点会重生）→ 制作石斧/篝火/庇护所 → 吃浆果维持饥饿、夜晚靠近火源防寒 → 撑过两夜 | WASD、LMB 采集、E 吃浆果、1 斧、2 篝火、3 庇护所 |
+| 大逃杀 Battle Royale | **Last Beacon** | `battle_royale` | 7 个 AI 同场混战 + 不断缩小的能量圈；拾取武器/护甲/医疗箱强化，在圈外持续掉血；存活到最后 | WASD、LMB 自动瞄准最近敌人开火、SPACE 冲刺、走过补给箱自动拾取 |
+
+---
+
+## 5. 共享框架（`scripts/common/`）
+
+### `input.luau`
+- 语义按键位常量（`PRIMARY`/`SECONDARY`/`JUMP`/`ABILITY`/`INTERACT`/`UI`/`ULT`）。
+- `poll()` 包装 `moonlite.input()`，`down/pressed/bit`、`axis_x/axis_y`、`number(inp)`、`pointer`、`autoplay()`、`flag()`。
+
+### `mathx.luau`
+- `clamp/lerp/damp/sign/approach`、2D/3D 长度与距离、`norm2/norm3`、`yaw_to`、`yaw_quat`、`circle_overlap`、缓动与 `shuffle`。
+
+### `gfx.luau`
+- `setup(opts)`：统一设置清屏色、主方向光、PostFX（曝光/Bloom/SSR/IBL）。
+- `box(x,y,z,sx,sy,sz,r,g,b,opts)`：生成一个立方体实体（Transform + MeshRenderer + PBR RenderMaterial，可带灯/透明/自发光/初始 yaw）。
+- **延迟缩放队列**：引擎的 `set_scale` 需要实体 Transform 已存在（命令队列下一帧才提交），`gfx.update()` 会在每帧开头重试 `pcall(moonlite.set_scale, ...)`，直到成功；所有 kit 都通过它避免首帧缩放丢失。
+- `move / move_q / park / begin / commit`：每帧收集动态实体，写入 16 字节头 + 48 字节四元数包的 buffer，调用一次 `moonlite.commit_transforms`（与引擎自带 Luau 样例一致的零拷贝路径）。
+- `set_color/set_emissive/set_alpha`、`light/emit/shock/tone`、`cam_topdown/cam_side/cam_behind`。
+
+### `ui.luau`
+- `begin(inp)` 读取 viewport 像素与归一化鼠标/点击边沿；`rect/panel/text/text_shadow/text_width/text_center/text_right/paragraph/wrap/bar/button/header/hint/center_panel`。
+- 内置字体图集为 ASCII（使用系统 TTF 或 `--ui-font` 时可显示中文）；因此所有 HUD 文字使用英文，避免无字体资源时出现 `?`。
+
+### `test.luau`
+- `init(name)`、`log`、`pass/fail/check`、`watchdog(seconds)`。成功标记格式为 `[selftest] PASS <kit> <详情>`，供 `tools/test_all.sh` 汇总。
+
+---
+
+## 6. 引擎侧配套增强与修复
+
+在制作 starter-kit 过程中，针对实际玩法缺口对 `moonlite-engine` 做了以下增强（确保 FPS/TPS 等类型可以实现）：
+
+1. **相对鼠标视角（鼠标捕获）**
+   - 新增 `PlatformHost::set_mouse_capture(bool)` 虚接口；`HeadlessPlatformHost` 无操作。
+   - Web 宿主 (`platform_host.cpp`)：`EM_JS` 中维护 `capture` 标志；开启时在 `#canvas` 上请求 Pointer Lock（无手势时回退为普通 mousemove），监听 `mousemove` 的 `movementX/Y`，按缩放累加到 `look_dx/look_dy`；关闭时退出 Pointer Lock 并恢复光标。
+   - SDL3 宿主 (`sdl_platform_host.cpp`)：使用 `SDL_SetWindowRelativeMouseMode` + `SDL_GetRelativeMouseState` 填充 `look_dx/look_dy`。
+   - 脚本绑定新增 `moonlite.set_mouse_capture(enabled: boolean)`（`luau_vm.hpp/.cpp`、`engine.cpp` ScriptBridge、API 注册表，自动进入 `generate_d_luau()` 的 `.d.luau` 类型声明）。
+   - 使用方：`fps` / `tps` starter-kit（TAB 可切换捕获状态）。
+2. **相机宽高比修复**
+   - `MoonLiteEngine::tick` 的 PreRender 阶段现在根据宿主 viewport 更新 `camera_.aspect = width / height`。此前 `camera_.aspect` 固定为 16:9，非 16:9 窗口/画布会横向拉伸。
+3. **关于延迟创建实体缩放的说明**
+   - `moonlite.set_scale` 仍要求实体已有 Transform；starter-kit 共享层 `gfx.update()` 用 `pcall` 重试来处理 deferred Transform（无需改动 ECS 命令模型）。
+
+---
+
+## 7. 如何新增一个 Starter-Kit
+
+1. 在 `scripts/kits/<name>/main.luau` 创建模块，返回 `{ on_init, on_update }`。
+2. 引入 `common/gfx`、`common/input`、`common/ui`、`common/mathx`、`common/test`，在 `on_init()` 中：
+   - `test.init("<name>")`，`state.autoplay = input.autoplay()`；
+   - `gfx.setup({...})` 搭建氛围；
+   - 用 `gfx.box(...)` 生成场景/实体；动态实体池化并在 `on_update` 中 `gfx.begin() ... gfx.move/park ... gfx.commit()`。
+3. 在 `on_update(dt)` 中更新游戏逻辑、HUD（`ui.begin(inp)` 后绘制），调用 `test.watchdog(seconds)`。
+4. 写一个 `state.autoplay` 自动通关路径，在完成时调用 `test.pass("...")`（或 `test.fail`）。
+5. 将 kit 名称加入 `tools/test_all.sh` 的 `KITS` 数组和 `scripts/main.luau` 注释，运行 `./tools/test_all.sh` 验证。
+
+---
+
+## 8. 扩展方向建议
+
+- **数据驱动**：`WAVES` / `CARDS` / `ROOMS` / `RECIPES` / `BUILD_ORDER` / `LOOT_TABLE` 等均集中在各 kit 顶部，先改数值再扩系统。
+- **美术升级**：当前全部为程序化立方体 + 发光材质；可把 `gfx.box` 替换为自定义 mesh 或场景/预制体（`moonlite.load_scene` / `moonlite.instantiate_prefab`）。
+- **UI**：`ui.luau` 是可替换的即时模式层；需要中文界面时可在宿主启动时用 `--ui-font` 加载 CJK TTF（或嵌入字体资源），再把 HUD 文案换成中文。
+- **联机**：`relay_arena_luau`/引擎的 `moonlite.net_*` 绑定可与 `moba`、`battle_royale`、`fighting` 等结合做状态同步。
+- **物理**：目前碰撞主要是 Luau 解析几何（AABB/圆/射线求交），适合 starter-kit 的可读性；需要真实刚体时可接入 `moonlite.add_rigidbody`、`poll_collisions`、`raycast_batch`。
